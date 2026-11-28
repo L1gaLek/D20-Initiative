@@ -318,20 +318,21 @@
   }
 
   function normalizeAudioOutput() {
-    try { audio.muted = false; } catch {}
-    try { audio.defaultMuted = false; } catch {}
+    try { if (audio.muted) audio.muted = false; } catch {}
+    try { if (audio.defaultMuted) audio.defaultMuted = false; } catch {}
 
     const localVol = clamp01(loadLocalVol());
     const roomVol = clamp01(safeNum(currentState?.bgMusic?.volume, 40) / 100);
     const finalVol = Math.max(0, Math.min(1, localVol * roomVol));
 
-    try { audio.volume = 1; } catch {}
     try {
       const ctx = ensureAudioPipeline();
-      if (ctx && gainNode) gainNode.gain.value = finalVol;
-      else audio.volume = finalVol;
+      if (ctx && gainNode) {
+        if (audio.volume !== 1) audio.volume = 1;
+        gainNode.gain.value = finalVol;
+      } else if (audio.volume !== finalVol) audio.volume = finalVol;
     } catch {
-      try { audio.volume = finalVol; } catch {}
+      try { if (audio.volume !== finalVol) audio.volume = finalVol; } catch {}
     }
 
     try {
@@ -345,7 +346,6 @@
     _globalUnlockBound = true;
 
     const onGesture = async () => {
-      normalizeAudioOutput();
       await tryUnlock({ resumeAfter: true });
     };
 
@@ -386,6 +386,7 @@
   }
 
   async function performUnlockProbe() {
+    const probeToken = _applyToken;
     const prevSrcAttr = String(audio.getAttribute?.('src') || '');
     const prevSrc = String(audio.src || '');
     const prevCurrentTime = safeNum(audio.currentTime, 0);
@@ -396,10 +397,13 @@
         try { audio.load(); } catch {}
       }
       await audio.play();
+      if (probeToken !== _applyToken) return false;
       audio.pause();
       return true;
     } finally {
-      if (!hadSrc) {
+      if (probeToken !== _applyToken) {
+        // A newer room state owns the element; do not restore a stale probe source.
+      } else if (!hadSrc) {
         try {
           audio.pause();
           audio.removeAttribute('src');
@@ -420,15 +424,29 @@
     const state = getMutableState();
     const bg = ensureBgMusic(state);
     const cur = getCurTrackFromState(state);
+    const unlockToken = _applyToken;
+    const trackKey = String(cur?.id || cur?.path || cur?.url || '');
     bgmDiag('tryUnlock:start', { resumeAfter, unlocked, isPlaying: !!bg?.isPlaying, hasTrack: !!cur });
+
+    // Global pointer/key handlers run on every game action. A running track is
+    // already unlocked: seeking it again here interrupts the audible stream.
+    // Playback changes and drift correction belong to applyState, not gestures.
+    if (bg?.isPlaying && cur && currentTrackKey === trackKey && audio.src
+      && !audio.paused && !audio.ended && !audio.error) {
+      unlocked = true;
+      hideUnlockBtn();
+      return true;
+    }
 
     if (unlocked) {
       await resumeAudioPipeline().catch(() => {});
+      if (unlockToken !== _applyToken) return false;
       if (resumeAfter && bg?.isPlaying && cur) {
         // ВАЖНО: если это вызвано из пользовательского жеста и музыка уже должна играть,
         // запускаем реальное воспроизведение прямо здесь, пока у браузера ещё есть user activation.
         try {
           const resolvedUrl = await materializePlayableUrl(cur);
+          if (unlockToken !== _applyToken) return false;
           const nextTrackKey = String(cur?.id || cur?.path || cur?.url || '');
           if (resolvedUrl && (!audio.src || currentTrackKey !== nextTrackKey)) {
             currentObjectUrl = String(resolvedUrl || '');
@@ -447,6 +465,7 @@
           } catch {}
           normalizeAudioOutput();
           await audio.play();
+          if (unlockToken !== _applyToken) return false;
           bgmDiag('tryUnlock:alreadyUnlocked->play ok');
           hideUnlockBtn();
           return true;
@@ -456,10 +475,12 @@
     }
     try {
       await resumeAudioPipeline().catch(() => {});
+      if (unlockToken !== _applyToken) return false;
       normalizeAudioOutput();
 
       if (resumeAfter && bg?.isPlaying && cur) {
         const resolvedUrl = await materializePlayableUrl(cur);
+        if (unlockToken !== _applyToken) return false;
         const nextTrackKey = String(cur?.id || cur?.path || cur?.url || '');
         if (resolvedUrl && (!audio.src || currentTrackKey !== nextTrackKey)) {
           currentObjectUrl = String(resolvedUrl || '');
@@ -477,19 +498,22 @@
           }
         } catch {}
         await audio.play();
+        if (unlockToken !== _applyToken) return false;
         unlocked = true;
         bgmDiag('tryUnlock:success via direct play');
         hideUnlockBtn();
         return true;
       }
 
-      await performUnlockProbe();
+      const didUnlock = await performUnlockProbe();
+      if (!didUnlock || unlockToken !== _applyToken) return false;
       unlocked = true;
       bgmDiag('tryUnlock:success via probe');
       hideUnlockBtn();
       if (resumeAfter && bg?.isPlaying && cur) applyState(state);
       return true;
     } catch {
+      if (unlockToken !== _applyToken) return false;
       bgmDiag('tryUnlock:failed');
       showUnlockBtn();
       return false;
@@ -1277,12 +1301,14 @@
     audio.addEventListener('durationchange', syncSeekUi);
     audio.addEventListener('ended', syncSeekUi);
     audio.addEventListener('canplay', async () => {
+      const canPlayToken = _applyToken;
       normalizeAudioOutput();
       const bg = ensureBgMusic(getMutableState());
       if (!bg?.isPlaying) return;
       if (!unlocked) return;
       try {
         await resumeAudioPipeline().catch(() => {});
+        if (canPlayToken !== _applyToken || !currentState?.bgMusic?.isPlaying) return;
         normalizeAudioOutput();
         await audio.play();
         hideUnlockBtn();
@@ -1440,11 +1466,14 @@
         }
       } catch {}
 
-      const ok = await tryUnlock();
+      // Start the intended track directly. Probing this same element with
+      // play/pause would undo its initial seek when metadata arrives mid-probe.
+      const ok = await tryUnlock({ resumeAfter: true });
       normalizeAudioOutput();
       if (!ok || applyToken !== _applyToken) return;
       try {
         await resumeAudioPipeline().catch(() => {});
+        if (applyToken !== _applyToken) return;
         await audio.play();
         hideUnlockBtn();
       } catch {
