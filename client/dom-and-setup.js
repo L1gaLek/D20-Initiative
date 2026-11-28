@@ -1367,20 +1367,27 @@ const userMissingTicks = new Map(); // userId -> missing polls count
 // ================== JOIN GAME ==================
 let loginSubmitInFlight = false;
 
-joinBtn.addEventListener('click', async () => {
+async function submitLobbyLogin(event) {
+  event?.preventDefault();
   if (loginSubmitInFlight) return;
   loginSubmitInFlight = true;
-  if (joinBtn) joinBtn.disabled = true;
+  if (joinBtn) { joinBtn.disabled = true; joinBtn.textContent = 'Входим…'; joinBtn.setAttribute('aria-busy', 'true'); }
+  loginError.textContent = '';
+  usernameInput.removeAttribute('aria-invalid');
   try {
   const name = usernameInput.value.trim();
   const role = '';
 
   if (!name) {
     loginError.textContent = "Введите имя";
+    usernameInput.setAttribute('aria-invalid', 'true');
+    usernameInput.focus();
     return;
   }
   if (name.length < 2 || name.length > 20) {
     loginError.textContent = "Имя должно содержать от 2 до 20 символов";
+    usernameInput.setAttribute('aria-invalid', 'true');
+    usernameInput.focus();
     return;
   }
 
@@ -1421,6 +1428,9 @@ if (!sbClient) sbClient = window.supabase.createClient(window.SUPABASE_URL, wind
 
   } finally {
     loginSubmitInFlight = false;
-    if (joinBtn) joinBtn.disabled = false;
+    if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'Войти в таверну'; joinBtn.removeAttribute('aria-busy'); }
   }
-});
+}
+const lobbyLoginForm = document.getElementById('lobby-login-form');
+if (lobbyLoginForm) lobbyLoginForm.addEventListener('submit', submitLobbyLogin);
+else joinBtn.addEventListener('click', submitLobbyLogin);

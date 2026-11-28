@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="style/room-workspace.css?v=20261123-tray-1">
 <link rel="stylesheet" href="style/room-dialogs.css?v=20261123-polish-1">
 <link rel="stylesheet" href="style/token-mini.css?v=20261124-painted-turns-1">
+<link rel="stylesheet" href="style/tavern.css?v=20261129-tavern-1">
 </head>
 <body class="lobby-active">
 
@@ -36,28 +37,31 @@
 </div>
 
 <!-- ================== LOGIN ================== -->
-<div id="login-container" class="lobby-card">
-  <div class="lobby-card__crest">К20 Инициатива</div>
-  <div class="lobby-card__eyebrow">Таверна приключений</div>
-  <h2>Вход в лобби</h2>
-  <p class="lobby-card__text">Введите имя, чтобы войти в таверну.</p>
+<div id="login-container" class="lobby-card inn-login" aria-labelledby="login-title">
+  <div class="inn-brand"><span class="inn-brand__mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m24 3 19 11v22L24 46 5 36V14Z M24 3l-9 16 9 20 9-20Z M5 14l10 5 18 0 10-5 M5 36l19 3 19-3 M24 46v-7"/></svg><span>20</span></span><span>К20 <strong>Инициатива</strong><small>Виртуальный стол для D&D</small></span></div>
+  <div class="inn-login__intro"><span class="inn-eyebrow">Добро пожаловать, путник</span><h1 id="login-title">Вход в таверну</h1><p>Здесь собираются группы,<br>рождаются герои и начинаются приключения.</p></div>
 
-  <div class="lobby-form">
+  <form id="lobby-login-form" class="lobby-form" novalidate>
     <label class="lobby-label" for="username">Имя пользователя</label>
-    <input type="text" id="username" minlength="2" maxlength="20" placeholder="Например, Дунэдайн">
+    <input type="text" id="username" name="username" minlength="2" maxlength="20" placeholder="Как к вам обращаться?" autocomplete="nickname" aria-describedby="login-name-hint loginError" required>
+    <p id="login-name-hint" class="inn-field-hint">От 2 до 20 символов. Это имя увидят другие игроки.</p>
     <!-- Роль выбирается при входе в комнату -->
     <select id="role" style="display:none;">
       <option value="GM">ГМ</option>
       <option value="Player">Игрок</option>
       <option value="Spectator">Зритель</option>
     </select>
-    <button id="joinBtn">Войти</button>
+    <p id="loginError" class="lobby-error" role="alert" aria-live="polite"></p>
+    <button id="joinBtn" type="submit">Войти в таверну</button>
+    <p class="inn-login__role-note">Роль мастера, игрока или зрителя вы выберете при входе в комнату.</p>
+  </form>
+  <div class="inn-login__footer">
     <div class="lobby-ambient-volume" aria-label="Громкость музыки на стартовом экране">
-      <span class="lobby-ambient-volume__icon" aria-hidden="true">🎵</span>
-      <label class="lobby-ambient-volume__label" for="lobby-ambient-volume-slider">Громкость музыки</label>
+      <svg class="inn-music-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>
+      <label class="lobby-ambient-volume__label" for="lobby-ambient-volume-slider">Атмосфера таверны</label>
       <input id="lobby-ambient-volume-slider" class="lobby-ambient-volume__slider" type="range" min="0" max="100" step="1" value="40" />
     </div>
-    <p id="loginError" class="lobby-error"></p>
+    <p class="inn-login__save-note">В привычном браузере будут доступны ваши сохранённые персонажи.</p>
   </div>
 </div>
 
@@ -84,34 +88,31 @@
   <video id="tavern-bg-video" class="tavern-screen__video" autoplay muted loop playsinline preload="auto"></video>
   <div class="tavern-screen__shade"></div>
 
-  <div class="tavern-headbar">
+  <div class="tavern-headbar inn-hall">
     <div class="tavern-topbar">
-      <div class="tavern-topbar__title">Таверна «Инициатива»</div>
+      <div class="inn-hall__identity"><span class="inn-eyebrow">К20 Инициатива · место встречи</span><h1 class="tavern-topbar__title">Таверна «Инициатива»</h1>
+      <div class="tavern-topbar__subtitle"><span class="tavern-topbar__welcome-label">Рады видеть вас,</span> <span id="tavern-my-name" class="tavern-topbar__welcome-name">путник</span></div></div>
       <img class="tavern-topbar__banner" src="token/banner_in.png" alt="Баннер таверны «Инициатива»">
-      <div class="tavern-topbar__subtitle">
-        <span class="tavern-topbar__welcome-label">Добро пожаловать,</span>
-        <span id="tavern-my-name" class="tavern-topbar__welcome-name">путник</span>
-      </div>
       <div class="lobby-ambient-volume lobby-ambient-volume--tavern" aria-label="Громкость музыки в таверне">
-        <span class="lobby-ambient-volume__icon" aria-hidden="true">🎵</span>
-        <label class="lobby-ambient-volume__label" for="tavern-ambient-volume-slider">Громкость музыки</label>
+        <svg class="inn-music-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg>
+        <label class="lobby-ambient-volume__label" for="tavern-ambient-volume-slider">Музыка таверны</label>
         <input id="tavern-ambient-volume-slider" class="lobby-ambient-volume__slider" type="range" min="0" max="100" step="1" value="40" />
       </div>
     </div>
 
     <div class="tavern-toolbar" aria-label="Навигация по таверне">
       <button id="tavern-hotspot-chat" class="tavern-toolbar__btn tavern-toolbar__btn--chat" type="button" aria-label="Общий стол">
-        <span class="tavern-toolbar__btn-label">Общий стол</span>
+        <svg class="inn-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4Z M8 8h8M8 12h5"/></svg><span class="inn-nav-copy"><span class="tavern-toolbar__btn-label">Общий стол</span><small>Общий чат и личные беседы</small></span>
         <span id="tavern-hotspot-chat-badge-global" class="tavern-toolbar__badge tavern-toolbar__badge--global hidden">0</span>
         <span id="tavern-hotspot-chat-badge-direct" class="tavern-toolbar__badge tavern-toolbar__badge--direct hidden">0</span>
       </button>
-      <button id="tavern-hotspot-bartender" class="tavern-toolbar__btn" type="button" aria-label="Бармен">Бармен</button>
+      <button id="tavern-hotspot-bartender" class="tavern-toolbar__btn" type="button" aria-label="Бармен"><svg class="inn-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11v14H5Z M16 8h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3M8 9v6M12 9v6M4 3h13"/></svg><span class="inn-nav-copy"><span>Бармен</span><small>Помощь и полезные сведения</small></span></button>
       <button id="tavern-hotspot-board" class="tavern-toolbar__btn tavern-toolbar__btn--wide tavern-toolbar__btn--board" type="button" aria-label="Доска объявлений">
-        <span class="tavern-toolbar__btn-label">Доска объявлений</span>
+        <svg class="inn-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-3-7 3Z M8 7h8M8 11h8M8 15h4"/></svg><span class="inn-nav-copy"><span class="tavern-toolbar__btn-label">Доска объявлений</span><small>Найдите свою группу</small></span>
         <span id="tavern-hotspot-board-badge" class="tavern-toolbar__badge tavern-toolbar__badge--global hidden">0</span>
       </button>
-<button id="tavern-personal-settings" class="tavern-toolbar__btn tavern-toolbar__btn--personal" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2M3 3h3M18 3h3"/></svg>Мои настройки</button>
-      <button id="tavern-hotspot-adventures" class="tavern-toolbar__btn tavern-toolbar__btn--wide" type="button" aria-label="Приключения">Приключения</button>
+      <button id="tavern-personal-settings" class="tavern-toolbar__btn tavern-toolbar__btn--personal" type="button" aria-label="Мои настройки"><svg class="inn-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2M8 16l4 3 4-3"/></svg><span class="inn-nav-copy"><span>Мои настройки</span><small>Персонажи, статистика и облик</small></span></button>
+      <button id="tavern-hotspot-adventures" class="tavern-toolbar__btn tavern-toolbar__btn--wide inn-nav-adventures" type="button" aria-label="Приключения"><svg class="inn-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 13L3 8Z M3 8h18M12 3l-4 5 4 13 4-13Z"/></svg><span class="inn-nav-copy"><span>Приключения</span><small>Войти в комнату или создать свою</small></span></button>
     </div>
   </div>
 
@@ -127,7 +128,7 @@
         <div class="modal-subtitle" id="tavern-chat-subtitle">Разговоры путников за общим столом</div>
       </div>
       <div class="tavern-chat-header__actions">
-        <button id="tavern-chat-users-btn" type="button" class="tavern-chat-users-btn" title="Пользователи">Люди</button>
+        <button id="tavern-chat-users-btn" type="button" class="tavern-chat-users-btn" aria-label="Собеседники" title="Собеседники" aria-expanded="false" aria-controls="tavern-chat-users-popover"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 3 5v3"/></svg><span>Собеседники</span></button>
         <button id="tavernChatClose" class="modal-close">✕</button>
       </div>
     </div>
@@ -137,12 +138,13 @@
         <div class="tavern-chat-users-popover__title">Кому написать лично</div>
         <div id="tavern-chat-users-list" class="tavern-chat-users-list"></div>
       </div>
-      <div id="tavern-chat-list" class="tavern-chat-list"></div>
+      <div id="tavern-chat-list" class="tavern-chat-list" role="log" aria-label="История беседы" aria-live="polite"></div>
       <div id="tavern-chat-quote" class="tavern-chat-quote hidden" aria-hidden="true"></div>
       <div class="tavern-chat-form">
-        <input id="tavern-chat-input" type="text" maxlength="500" placeholder="Напишите сообщение в таверну">
+        <textarea id="tavern-chat-input" rows="2" maxlength="500" aria-label="Текст сообщения" placeholder="Напишите сообщение в таверну"></textarea>
         <button id="tavern-chat-send" type="button">Отправить</button>
       </div>
+      <div class="inn-chat-hint"><span>Enter — отправить · Shift + Enter — новая строка</span><span id="tavern-chat-counter">0 / 500</span></div>
     </div>
   </div>
 </div>
@@ -159,18 +161,18 @@
     </div>
     <div class="modal-body">
       <div class="tavern-menu-grid">
-        <button class="tavern-menu-btn" type="button" data-tavern-topic="Новости / Обновления">Новости / Обновления</button>
-        <button class="tavern-menu-btn" type="button" data-tavern-topic="Помощь новичкам">Помощь новичкам</button>
+        <button class="tavern-menu-btn" type="button" data-tavern-topic="Возможности проекта" aria-pressed="false"><span>Возможности проекта</span><small>Что есть за вашим игровым столом</small></button>
+        <button class="tavern-menu-btn" type="button" data-tavern-topic="Помощь новичкам" aria-pressed="false"><span>Помощь новичкам</span><small>От первой комнаты до персонажа</small></button>
         <a
           id="tavernBartenderFeedbackBtn"
           class="tavern-menu-btn"
           href="https://t.me/Initiative_help_bot"
           target="_blank"
           rel="noopener noreferrer"
-        >Вопросы, предложения, ошибки</a>
-        <button id="tavernBartenderLicenseBtn" class="tavern-menu-btn tavern-menu-btn--license" type="button">Лицензия</button>
+        ><span>Обратная связь</span><small>Вопросы, предложения и ошибки</small></a>
+        <button id="tavernBartenderLicenseBtn" class="tavern-menu-btn tavern-menu-btn--license" type="button"><span>Лицензия</span><small>Игровые материалы и условия использования</small></button>
       </div>
-      <div id="tavern-bartender-note" class="tavern-bartender-note">Выберите раздел. Оформление и навигация уже готовы, содержание добавим следующим шагом.</div>
+      <div id="tavern-bartender-note" class="tavern-bartender-note" aria-live="polite">В «Приключениях» можно создать комнату или присоединиться к игре. На доске объявлений — найти группу, а в «Моих настройках» — заранее подготовить персонажа.</div>
     </div>
   </div>
 </div>
@@ -251,7 +253,7 @@
     </div>
     <div class="modal-body">
       <div class="sheet-card room-entry-card tavern-board-form">
-        <input id="announcementScenarioInput" type="text" placeholder="Название сценария">
+        <label class="room-entry-field"><span>Название приключения</span><input id="announcementScenarioInput" type="text" placeholder="Название сценария"></label>
         <div class="tavern-board-form-grid">
           <label class="room-entry-field"><span>Тип приключения</span>
             <select id="announcementAdventureType" class="room-entry-input">
@@ -294,14 +296,14 @@
       <div class="sheet-card room-entry-card" style="display:flex; flex-direction:column; gap:10px;">
         <div class="room-entry-role-grid" style="display:flex; gap:10px; flex-wrap:wrap;">
           <div class="room-entry-role-option">
-            <button id="rolePickGM" class="room-entry-role-btn" type="button" style="flex:1; min-width:140px;">ГМ</button>
+            <button id="rolePickGM" class="room-entry-role-btn" type="button" style="flex:1; min-width:140px;">ГМ<small>Вести приключение</small></button>
             <div id="rolePickGMHint" class="room-entry-role-hint" hidden></div>
           </div>
           <div class="room-entry-role-option">
-            <button id="rolePickPlayer" class="room-entry-role-btn" type="button" style="flex:1; min-width:140px;">Игрок</button>
+            <button id="rolePickPlayer" class="room-entry-role-btn" type="button" style="flex:1; min-width:140px;">Игрок<small>Управлять героем</small></button>
           </div>
           <div class="room-entry-role-option">
-            <button id="rolePickSpectator" class="room-entry-role-btn" type="button" style="flex:1; min-width:140px;">Зритель</button>
+            <button id="rolePickSpectator" class="room-entry-role-btn" type="button" style="flex:1; min-width:140px;">Зритель<small>Наблюдать за игрой</small></button>
           </div>
         </div>
         <div class="room-entry-actions" style="display:flex; gap:10px; justify-content:flex-end; margin-top:6px;">
@@ -326,9 +328,9 @@
 
     <div class="modal-body">
       <div class="sheet-card room-entry-card" style="display:flex; flex-direction:column; gap:10px;">
-        <input id="roomNameInput" type="text" placeholder="Название комнаты">
-        <input id="roomPasswordInput" type="text" placeholder="Пароль (необязательно)">
-        <input id="roomScenarioInput" type="text" placeholder="Название сценария D&D (необязательно)">
+        <label class="room-entry-field"><span>Название комнаты</span><input id="roomNameInput" type="text" placeholder="Например, Истории Забытого побережья"></label>
+        <label class="room-entry-field"><span>Пароль · необязательно</span><input id="roomPasswordInput" type="text" placeholder="Пароль (необязательно)" autocomplete="off"></label>
+        <label class="room-entry-field"><span>Сценарий · необязательно</span><input id="roomScenarioInput" type="text" placeholder="Название сценария D&D (необязательно)"></label>
 
         <div class="room-entry-actions" style="display:flex; gap:10px; justify-content:flex-end; margin-top:6px;">
           <button id="createRoomCancel">Отмена</button>
@@ -809,7 +811,7 @@
   <script src="monsters-library.js"></script>
 
  <!-- Client scripts (split from former client.js) -->
-  <script src="client/dom-and-setup.js?v=20261123-polish-1"></script>
+  <script src="client/dom-and-setup.js?v=20261129-tavern-1"></script>
   <script src="client/token-permissions.js?v=20261122-egress-1"></script>
   <script src="client/token-health.js?v=20261122-egress-1"></script>
   <script src="client/avatar-data.js?v=20261124-outfits-1"></script>
@@ -818,9 +820,9 @@
   <script src="client/board-3d.js?v=20261124-painted-turns-1"></script>
   <script src="client/board-view.js?v=20261122-egress-1"></script>
   <script src="client/app/lobby-shell.js?v=20261122-egress-1"></script>
-  <script src="client/rooms/lobby-room-ui.js?v=20261122-egress-1"></script>
+  <script src="client/rooms/lobby-room-ui.js?v=20261129-tavern-1"></script>
   <script src="client/chat-notifications.js?v=20261122-cabinet-1"></script>
-  <script src="client/chat-ui.js?v=20261123-polish-1"></script>
+  <script src="client/chat-ui.js?v=20261129-tavern-1"></script>
   <script src="client/board-fog.js?v=20261122-sync-1"></script>
   <script src="client/board-marks.js?v=20261122-egress-1"></script>
   <script src="client/map-tools-ui.js?v=20261122-egress-1"></script>
@@ -875,6 +877,7 @@
 <script src="char_sheet/sheet-token-access.js?v=20261122-personal-1"></script>
 <script src="char_sheet/sheet-modal-render.js?v=20261124-outfits-1"></script>
 <script src="client/personal-settings.js?v=20261123-polish-1"></script>
+<script src="client/app/tavern-presentation.js?v=20261129-tavern-1"></script>
 
 </body>
 </html>

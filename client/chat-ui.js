@@ -649,6 +649,7 @@ function closeTavernUsersPopover() {
   if (!tavernChatUsersPopover) return;
   tavernChatUsersPopover.classList.add('hidden');
   tavernChatUsersPopover.setAttribute('aria-hidden', 'true');
+  tavernChatUsersBtn?.setAttribute('aria-expanded', 'false');
 }
 
 function toggleTavernUsersPopover(force) {
@@ -658,6 +659,7 @@ function toggleTavernUsersPopover(force) {
     renderTavernUsersList();
     tavernChatUsersPopover.classList.remove('hidden');
     tavernChatUsersPopover.setAttribute('aria-hidden', 'false');
+    tavernChatUsersBtn?.setAttribute('aria-expanded', 'true');
   } else {
     closeTavernUsersPopover();
   }
@@ -872,6 +874,11 @@ async function persistTavernMessage(message) {
   }
 }
 
+function updateTavernChatCounter() {
+  const counter = document.getElementById('tavern-chat-counter');
+  if (counter) counter.textContent = `${String(tavernChatInput?.value || '').length} / 500`;
+}
+
 async function sendTavernChatMessage() {
   const text = String(tavernChatInput?.value || '').trim();
   if (!text) return;
@@ -902,6 +909,7 @@ async function sendTavernChatMessage() {
   await ensureTavernChannel();
   pushTavernMessage(message);
   try { if (tavernChatInput) tavernChatInput.value = ''; } catch {}
+  updateTavernChatCounter();
   clearTavernQuoteDraft();
   const savedRow = await persistTavernMessage(message);
   if (savedRow) await broadcastTavernRealtimeRow(savedRow);
@@ -1803,8 +1811,9 @@ if (tavernChatQuote) {
   });
 }
 if (tavernChatInput) {
+  tavernChatInput.addEventListener('input', updateTavernChatCounter);
   tavernChatInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       sendTavernChatMessage();
     }
@@ -1819,10 +1828,14 @@ document.addEventListener('click', (e) => {
 document.querySelectorAll('[data-tavern-topic]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const topic = String(btn.getAttribute('data-tavern-topic') || '').trim();
+    document.querySelectorAll('[data-tavern-topic]').forEach((item) => {
+      item.classList.toggle('is-active', item === btn);
+      item.setAttribute('aria-pressed', String(item === btn));
+    });
     if (tavernBartenderNote) {
-      tavernBartenderNote.textContent = topic
-        ? `Раздел «${topic}» подготовлен. Его содержимое добавим следующим шагом.`
-        : 'Этот раздел можно наполнить следующим шагом.';
+      tavernBartenderNote.textContent = topic === 'Помощь новичкам'
+        ? 'Начните с «Приключений»: выберите комнату и роль — мастер, игрок или зритель. Мастер готовит карту и ведёт игру, игрок управляет своими персонажами, зритель наблюдает. Персонажа можно заранее создать в «Моих настройках». Если нужна группа, загляните на доску объявлений или напишите за общим столом.'
+        : 'К20 Инициатива объединяет карты в 2D и 3D, листы персонажей, общий стол для бросков и очередь хода. В «Моих настройках» доступны сохранённые персонажи, статистика и оформление поля и кубиков. Вопросы, предложения и ошибки можно отправить через кнопку обратной связи.';
     }
   });
 });

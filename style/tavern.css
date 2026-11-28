@@ -1,0 +1,239 @@
+/* Tavern presentation. Kept separate and scoped so the game and character sheets retain their layout. */
+.inn-login, .inn-hall, .inn-overlay {
+  --inn-surface: #19271f;
+  --inn-deep: #101b16;
+  --inn-gold: #d9bd80;
+  --inn-line: #b9985b4d;
+  --inn-text: #f2ead8;
+  --inn-muted: #b9c1b1;
+  --inn-serif: Georgia, 'Times New Roman', serif;
+  color: var(--inn-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+.inn-login *, .inn-hall *, .inn-overlay * { box-sizing: border-box; }
+body.lobby-active { margin: 0; background: #111a15; }
+body.inn-modal-open { overflow: hidden; }
+body.lobby-active #lobby-scene .lobby-scene__overlay {
+  background: linear-gradient(90deg,#080e0b66,#0b120e26 50%,#080e0b66);
+}
+.inn-eyebrow { display: block; color: var(--inn-gold); font-size: .75rem; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; }
+.inn-login {
+  position: relative !important; left: auto !important; top: auto !important; transform: none !important;
+  width: min(520px,calc(100% - 32px)); margin: max(24px,calc((100svh - 690px)/2)) auto;
+  padding: 30px 36px 22px; border: 1px solid var(--inn-line); border-radius: 18px;
+  background: radial-gradient(ellipse at 10% 0,#72815c14,transparent 65%),linear-gradient(145deg,#223127f5,#111d17f8);
+  box-shadow: 0 28px 90px #0009, inset 0 1px #f5d9a11c; backdrop-filter: blur(12px);
+}
+.inn-brand { display: flex; align-items: center; gap: 15px; padding-bottom: 24px; border-bottom: 1px solid var(--inn-line); color: var(--inn-gold); font: 1.25rem var(--inn-serif); }
+.inn-brand strong { font-weight: normal; color: var(--inn-text); }
+.inn-brand small { display: block; margin-top: 3px; color: var(--inn-muted); font: .75rem system-ui,sans-serif; letter-spacing: .025em; }
+.inn-brand__mark { position: relative; display: grid; place-items: center; width: 46px; height: 48px; flex: none; }
+.inn-brand__mark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.inn-brand__mark>span { position: relative; margin-top: -1px; font: bold .875rem var(--inn-serif); }
+.inn-login__intro { padding: 25px 0 20px; }
+.inn-login h1 { margin: 8px 0 10px; color: var(--inn-text); font: normal clamp(1.9rem,5vw,2.35rem)/1.15 var(--inn-serif); }
+.inn-login__intro p { margin: 0; color: var(--inn-muted); font-size: .9375rem; line-height: 1.65; }
+.inn-login .lobby-form { gap: 8px; }
+.inn-login .lobby-label { color: var(--inn-text); font-size: .875rem; font-weight: 600; }
+.inn-login #username { width: 100%; height: 50px; padding: 12px 15px; border: 1px solid #91a18a66; border-radius: 9px; background: #0b1610a6; color: var(--inn-text); font: inherit; box-shadow: inset 0 2px 5px #0002; }
+.inn-login input::placeholder { color: #a0ab9c; opacity: 1; }
+.inn-login .inn-field-hint { margin: 0; color: var(--inn-muted); font-size: .8125rem; line-height: 1.5; }
+.inn-login #loginError { min-height: 0; padding: 0; margin: 2px 0; color: #ffb6a4; font-size: .875rem; }
+.inn-login #loginError:empty { display: none; }
+.inn-login #username[aria-invalid=true] { border-color: #e2957c; }
+.inn-login #joinBtn { width: 100%; min-height: 50px; margin-top: 9px; border: 1px solid #cca265; border-radius: 9px; background: linear-gradient(#90602f,#674522); color: #fff2d9; font: 600 1rem system-ui,sans-serif; box-shadow: inset 0 1px #fff2,0 5px 15px #0003; }
+.inn-login #joinBtn:hover { background: linear-gradient(#a16e36,#7c5429); }
+.inn-login #joinBtn:disabled { cursor: progress; opacity: .65; }
+.inn-login__role-note { margin: 7px 0 0; color: var(--inn-muted); font-size: .8125rem; text-align: center; }
+.inn-login__footer { margin-top: 22px; border-top: 1px solid var(--inn-line); padding-top: 17px; }
+.inn-login__save-note { margin: 12px 0 0; color: #9da995; font-size: .75rem; line-height: 1.5; }
+.inn-login .lobby-ambient-volume,.inn-hall .lobby-ambient-volume { display: grid; grid-template-columns: 20px 1fr; align-items: center; gap: 6px 8px; margin: 0; padding: 0; border: 0; background: none; }
+.inn-music-icon { width: 19px; height: 19px; fill: none; stroke: var(--inn-gold); stroke-width: 1.5; }
+.inn-login .lobby-ambient-volume__label,.inn-hall .lobby-ambient-volume__label { color: var(--inn-muted); font: 500 .8125rem system-ui,sans-serif; }
+.inn-login .lobby-ambient-volume__slider,.inn-hall .lobby-ambient-volume__slider { grid-column: 2; width: 100%; min-width: 0; height: 20px; margin: 0; padding: 0; accent-color: var(--inn-gold); }
+.inn-login :is(input,button):focus-visible,.inn-hall button:focus-visible,.inn-overlay :is(button,a,input,textarea,select):focus-visible { outline: 2px solid #ead099; outline-offset: 3px; }
+#tavern-container { overflow: auto; }
+#tavern-container .tavern-screen__shade { position: fixed; pointer-events: none; background: linear-gradient(180deg,#080e0b75,transparent 55%,#080e0b88),linear-gradient(90deg,#0b140b22,transparent 65%); }
+#tavern-container .inn-hall {
+  position: relative; inset: auto; display: block; width: min(1320px,calc(100% - 48px)); margin: 24px auto 70px;
+  border: 1px solid var(--inn-line); border-radius: 15px; overflow: hidden;
+  background: linear-gradient(115deg,#223127f0,#131f19f0); box-shadow: 0 18px 55px #0006,inset 0 1px #fce4ab17; backdrop-filter: blur(12px);
+}
+.inn-hall .tavern-topbar { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 24px 28px; margin: 0; min-width: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+.inn-hall__identity { flex: 1; min-width: 0; }
+.inn-hall .tavern-topbar__title { margin: 7px 0 10px; color: var(--inn-text); font: normal clamp(1.5rem,2.4vw,2rem)/1.2 var(--inn-serif); }
+.inn-hall .tavern-topbar__banner { width: 208px; max-width: 22%; height: 94px; object-fit: contain; margin: 0; border: 0; border-radius: 0; }
+.inn-hall .tavern-topbar__subtitle { display: flex; justify-content: flex-start; width: auto; padding: 0; margin: 0; gap: 5px; border: 0; border-radius: 0; background: none; color: var(--inn-muted); font-size: .875rem; text-align: left; }
+.inn-hall .tavern-topbar__welcome-label { color: var(--inn-muted); }
+.inn-hall .tavern-topbar__welcome-name { padding: 0; background: none; border: 0; border-radius: 0; color: var(--inn-gold); overflow-wrap: anywhere; }
+.inn-hall .lobby-ambient-volume--tavern { flex: 0 0 170px; padding-left: 22px; border-left: 1px solid var(--inn-line); }
+.inn-hall .tavern-toolbar { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); align-items: stretch; gap: 0; padding: 0; margin: 0; border: 0; border-top: 1px solid var(--inn-line); border-radius: 0; background: #0c171145; box-shadow: none; backdrop-filter: none; }
+.inn-hall .tavern-toolbar__btn {
+  position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+  min-width: 0; min-height: 100px; margin: 0; padding: 18px 16px; text-align: left;
+  border: 0; border-right: 1px solid var(--inn-line); border-radius: 0; background: transparent; color: var(--inn-text);
+  box-shadow: none; font: 600 .875rem/1.35 system-ui,sans-serif; letter-spacing: 0; transition: background .16s,color .16s;
+}
+.inn-hall .tavern-toolbar__btn:last-child { border-right: 0; }
+.inn-hall .tavern-toolbar__btn:hover { transform: none; background: #9bb57814; color: #fff8e9; filter: none; box-shadow: inset 0 3px #d9bd80; }
+.inn-hall .tavern-toolbar__btn[aria-expanded=true] { background: #a1b47c19; box-shadow: inset 0 3px #d9bd80; }
+.inn-hall .inn-nav-icon { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--inn-gold); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.inn-nav-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.inn-nav-copy small { color: var(--inn-muted); font: normal .75rem/1.45 system-ui,sans-serif; }
+.inn-hall .tavern-toolbar__btn--personal { background: #52745b1a; }
+.inn-hall .inn-nav-adventures { background: linear-gradient(120deg,#745027b3,#544020a3); }
+.inn-hall .inn-nav-adventures:hover { background: linear-gradient(120deg,#8a6233cc,#6c5025b3); }
+.inn-hall .tavern-toolbar__badge { top: 7px; right: 7px; bottom: auto; font-size: .6875rem; min-width: 19px; height: 19px; }
+.inn-hall .tavern-toolbar__badge--direct { right: 30px; }
+#tavern-container .tavern-credit { position: fixed; background: #121c16b3; color: #d3c6a9; border-color: #b9985b40; border-radius: 5px; font-size: .75rem; font-weight: 400; box-shadow: none; }
+.inn-overlay { padding: 24px; background: #050c09bd; backdrop-filter: blur(5px); }
+.inn-overlay .inn-dialog { display: flex; flex-direction: column; width: min(900px,100%); max-height: calc(100dvh - 48px); margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--inn-line); border-radius: 14px; background: linear-gradient(135deg,#223027,#132019); color: var(--inn-text); box-shadow: 0 30px 100px #0009,inset 0 1px #fff1; backdrop-filter: none; }
+.inn-dialog .modal-header { display: flex; align-items: center; justify-content: space-between; flex: none; gap: 16px; padding: 21px 24px; border-bottom: 1px solid var(--inn-line); background: #0c17113b; }
+.inn-dialog .modal-title { color: var(--inn-text); font: normal 1.5rem/1.25 var(--inn-serif); }
+.inn-dialog .modal-subtitle { margin-top: 5px; color: var(--inn-muted); font-size: .8125rem; line-height: 1.5; }
+.inn-dialog .modal-body { min-height: 0; overflow: auto; padding: 24px; }
+.inn-dialog :is(button,.tavern-menu-btn) { min-width: 0; min-height: 42px; padding: 10px 15px; border: 1px solid #aa996052; border-radius: 7px; background: #344737; color: var(--inn-text); box-shadow: inset 0 1px #ffffff08; font: 600 .875rem/1.4 system-ui,sans-serif; letter-spacing: 0; text-decoration: none; }
+.inn-dialog :is(button,.tavern-menu-btn):hover { filter: none; background: #42583f; border-color: #c7b2769c; }
+.inn-dialog :is(button,.tavern-menu-btn):disabled { opacity: .5; cursor: not-allowed; }
+.inn-dialog .modal-close { display: grid; place-items: center; flex: none; min-width: 38px; min-height: 38px; width: 38px; height: 38px; padding: 0; border-radius: 7px; background: transparent; color: var(--inn-muted); }
+.inn-dialog :is(input:not([type=range]):not([type=checkbox]),textarea,select) { min-width: 0; width: 100%; min-height: 44px; padding: 11px 13px; border: 1px solid #85937d66; border-radius: 7px; background: #0d1812a8; color: var(--inn-text); font: normal .9375rem/1.5 system-ui,sans-serif; box-shadow: inset 0 1px 4px #0002; }
+.inn-dialog :is(input,textarea)::placeholder { color: #a1ac9b; }
+.inn-dialog select { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10' viewBox='0 0 14 10'%3E%3Cpath d='m2 3 5 5 5-5' fill='none' stroke='%23d9bd80' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
+.inn-dialog .room-entry-card { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; gap: 16px !important; }
+.inn-dialog .room-entry-field { gap: 7px; color: var(--inn-muted); font-size: .875rem; }
+.inn-dialog .room-entry-field>span { color: var(--inn-text); font-size: .875rem; font-weight: 500; }
+.inn-dialog .room-entry-actions { padding-top: 17px; margin-top: 7px; border-top: 1px solid var(--inn-line); }
+.inn-dialog :is(#createRoomSubmit,#tavernCreateAnnouncementSubmit,#tavernCreateRoomBtn,#tavernCreateAnnouncementBtn,#tavern-chat-send) { background: linear-gradient(#896030,#654823); border-color: #b58b4e; color: #fff0d3; }
+.inn-dialog :is(#createRoomSubmit,#tavernCreateAnnouncementSubmit,#tavernCreateRoomBtn,#tavernCreateAnnouncementBtn,#tavern-chat-send):hover { background: #946b37; }
+.inn-dialog :is(.lobby-error,.room-entry-error) { color: #ffb3a0; font-size: .875rem; }
+.inn-dialog :is(.lobby-error,.room-entry-error):empty { display: none; }
+.inn-dialog .tavern-menu-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.inn-dialog .tavern-menu-btn { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; min-height: 92px; padding: 17px 18px; background: #2c4031; text-align: left; }
+.inn-dialog .tavern-menu-btn small { color: var(--inn-muted); font-size: .8125rem; font-weight: normal; }
+.inn-dialog .tavern-menu-btn.is-active { border-color: var(--inn-gold); background: #425039; }
+.inn-dialog .tavern-menu-btn--license { background: #2c4031 !important; border-color: #aa996052 !important; color: var(--inn-text) !important; }
+.inn-dialog .tavern-bartender-note { padding: 18px; margin-top: 18px; border: 1px solid var(--inn-line); border-left: 3px solid var(--inn-gold); border-radius: 6px; background: #101d1580; color: var(--inn-muted); font-size: .9375rem; line-height: 1.75; }
+.inn-dialog .tavern-license-text { font-size: .9375rem; line-height: 1.8; color: var(--inn-muted); }
+.inn-dialog .tavern-license-links { display: grid; gap: 10px; }
+.inn-dialog .tavern-license-links a { color: var(--inn-gold); overflow-wrap: anywhere; }
+.inn-dialog .lobby-room-card,.inn-dialog .tavern-board-card { margin: 0; padding: 18px; border: 1px solid var(--inn-line); border-radius: 9px; background: #11201885; box-shadow: none; }
+.inn-dialog .lobby-room-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.inn-dialog .lobby-room-card__main { min-width: 0; }
+.inn-dialog .lobby-room-card__title,.inn-dialog .tavern-board-card h3 { margin: 0; color: var(--inn-text); font: normal 1.2rem/1.4 var(--inn-serif); overflow-wrap: anywhere; }
+.inn-dialog :is(.lobby-room-card__meta,.tavern-board-card__meta,.tavern-board-card__stats,.tavern-board-card__contacts) { color: var(--inn-muted); font-size: .8125rem; line-height: 1.65; overflow-wrap: anywhere; }
+.inn-dialog .lobby-room-card__actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.inn-dialog .tavern-board-card__head { flex-wrap: wrap; }
+.inn-dialog .tavern-board-card__actions { justify-content: flex-start; }
+.inn-dialog .tavern-board-card__description { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--inn-line); font-size: .9375rem; line-height: 1.7; }
+.inn-dialog .tavern-board-card__type { font-size: .75rem; }
+.inn-dialog .tavern-board-card__delete,.inn-dialog .lobby-room-card__icon-btn--danger { background: #693b30 !important; border-color: #c4896d66 !important; }
+.inn-dialog .lobby-rooms-list,.inn-dialog .tavern-board-list { display: grid; gap: 12px; }
+.inn-dialog .tavern-rooms-head,.inn-dialog .tavern-board-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.inn-dialog .lobby-server-total { border: 0; padding: 0; color: var(--inn-muted); background: none; font-size: .875rem; }
+.inn-dialog .room-entry-role-grid { display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px !important; }
+.inn-dialog .room-entry-role-option { min-width: 0; width: auto; flex: none; }
+.inn-dialog .room-entry-role-btn { width: 100%; min-width: 0 !important; min-height: 86px; white-space: normal; }
+.inn-dialog .room-entry-role-btn small { display: block; margin-top: 7px; color: var(--inn-muted); font-weight: normal; font-size: .75rem; }
+.inn-dialog .room-entry-role-hint { font-size: .75rem; }
+#tavernChatModal .inn-dialog { width: min(980px,100%); height: min(780px,calc(100dvh - 48px)); }
+#tavernChatModal #tavern-chat-users-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+#tavernChatModal #tavern-chat-users-btn svg { flex: none; }
+#tavernChatModal .tavern-chat-body { position: relative; display: flex; flex: 1; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+#tavernChatModal .tavern-chat-tabs { flex: none; display: flex; gap: 7px; padding: 12px 20px; border-bottom: 1px solid var(--inn-line); overflow-x: auto; white-space: nowrap; }
+#tavernChatModal .tavern-chat-tab { display: inline-flex; flex: none; align-items: center; min-height: 36px; padding: 7px 12px; background: transparent; color: var(--inn-muted); border-color: transparent; }
+#tavernChatModal .tavern-chat-tab.is-active { background: #475d3b55; border-color: #ac9d645c; color: var(--inn-gold); }
+#tavernChatModal .tavern-chat-list { flex: 1; min-height: 70px; max-height: none; margin: 0; padding: 22px; border: 0; border-radius: 0; background: #0b171159; gap: 14px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+#tavernChatModal .tavern-chat-item { align-self: flex-start; width: min(88%,700px); padding: 13px 16px; background: #2b3d30; border: 1px solid #8fa17f38; border-radius: 2px 12px 12px; }
+#tavernChatModal .tavern-chat-item--mine { align-self: flex-end; background: #444b2c; border-color: #b2a36c47; border-radius: 12px 2px 12px 12px; }
+#tavernChatModal .tavern-chat-item--system { align-self: center; width: 100%; padding: 12px; background: transparent; border: 0; border-radius: 0; color: var(--inn-muted); text-align: center; }
+#tavernChatModal .tavern-chat-item__meta { align-items: center; flex-wrap: wrap; color: var(--inn-gold); font-size: .75rem; }
+#tavernChatModal .tavern-chat-item__text { color: var(--inn-text); font-size: .9375rem; line-height: 1.65; overflow-wrap: anywhere; }
+#tavernChatModal .tavern-chat-item__meta-main strong { font-weight: 600; }
+#tavernChatModal .tavern-chat-item__quote { background: #0b17114d; border-color: var(--inn-gold); }
+#tavernChatModal .tavern-chat-form { flex: none; display: flex; align-items: flex-end; gap: 10px; padding: 15px 20px 6px; border-top: 1px solid var(--inn-line); background: #1b2b20; }
+#tavernChatModal #tavern-chat-input { flex: 1; min-height: 72px; max-height: 160px; resize: vertical; }
+#tavernChatModal #tavern-chat-send { min-width: 112px; margin-bottom: 0; }
+#tavernChatModal .inn-chat-hint { display: flex; justify-content: space-between; gap: 12px; flex: none; padding: 3px 20px 13px; background: #1b2b20; color: #adb9a4; font-size: .75rem; }
+#tavernChatModal #tavern-chat-counter { flex: none; white-space: nowrap; }
+#tavernChatModal .tavern-chat-quote { flex: none; margin: 8px 20px 0; background: #213424; border-color: var(--inn-line); }
+#tavernChatModal .tavern-chat-users-popover { position: absolute; z-index: 3; top: 10px; right: 12px; width: min(370px,calc(100% - 24px)); max-height: calc(100% - 24px); padding: 16px; overflow: auto; border: 1px solid #c5a86680; border-radius: 9px; background: #1a2b20; box-shadow: 0 15px 40px #0008; }
+#tavernChatModal .tavern-chat-users-popover__title { color: var(--inn-gold); font-size: .875rem; }
+#tavernChatModal .tavern-chat-user-item { padding: 10px 0; background: transparent; border: 0; border-bottom: 1px solid var(--inn-line); border-radius: 0; }
+#tavernChatModal .tavern-chat-user-item__name { font-size: .875rem; color: var(--inn-text); }
+#tavernChatModal .tavern-chat-user-item__hint { font-size: .75rem; color: var(--inn-muted); }
+#tavernChatModal .tavern-chat-users-switch__btn { padding: 8px 10px; font-size: .8125rem; background: transparent; }
+#tavernChatModal .tavern-chat-users-switch__btn.is-active { background: #43553a; color: var(--inn-gold); }
+.inn-overlay :is(.modal-body,.tavern-chat-list,.tavern-chat-tabs) { scrollbar-width: thin; scrollbar-color: #9d8e5e #142319; }
+body.lobby-active .personal-settings { background: #050c09bd; backdrop-filter: blur(5px); }
+body.lobby-active .personal-settings__panel { padding: 0; border-color: #b9985b70; border-radius: 14px; background: linear-gradient(135deg,#223027,#132019); box-shadow: 0 30px 100px #0009; }
+body.lobby-active .personal-settings__panel>header { padding: 20px 24px; border-bottom-color: #b9985b4d; }
+body.lobby-active .personal-settings__panel>header h2 { color: #f2ead8; font-family: Georgia,serif; font-weight: normal; }
+body.lobby-active .personal-settings__panel button { border-radius: 7px; min-height: 40px; font-size: .875rem; }
+body.lobby-active .personal-settings__tabs { padding: 12px 24px; gap: 8px; border-bottom-color: #b9985b4d; }
+body.lobby-active .personal-settings__tabs button { padding: 10px 14px; }
+body.lobby-active .personal-settings__tabs button[aria-selected=true] { background: #475d3b55; border-color: #ac9d645c; color: #e4c78c; }
+body.lobby-active .personal-settings__panel>[data-personal-panel] { padding: 0 24px 18px; }
+body.lobby-active .personal-settings__status { padding: 0 24px 18px; }
+body.lobby-active .personal-settings__status:empty { display: none; }
+@media (min-width: 1700px) { .inn-hall .tavern-toolbar__btn { min-height: 112px; padding: 22px; } }
+@media (max-width: 1100px) {
+  .inn-hall .tavern-topbar { gap: 20px; padding: 22px; }
+  .inn-hall .tavern-toolbar { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .inn-hall .tavern-toolbar__btn { min-height: 86px; }
+  .inn-hall .tavern-toolbar__btn:nth-child(3) { border-right: 0; }
+  .inn-hall .tavern-toolbar__btn:nth-child(n+4) { border-top: 1px solid var(--inn-line); }
+  .inn-hall .inn-nav-adventures { grid-column: span 2; }
+}
+@media (max-width: 700px) {
+  #tavern-container .inn-hall { width: calc(100% - 24px); margin-top: 12px; }
+  .inn-hall .tavern-topbar { display: grid; grid-template-columns: minmax(0,1fr) 100px; padding: 20px; gap: 16px; }
+  .inn-hall .tavern-topbar__banner { width: 100px; max-width: 100%; height: 72px; }
+  .inn-hall .lobby-ambient-volume--tavern { grid-column: 1/-1; grid-template-columns: 20px auto minmax(70px,1fr); border-left: 0; padding-left: 0; }
+  .inn-hall .lobby-ambient-volume--tavern input { grid-column: 3; }
+  .inn-hall .tavern-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .inn-hall .tavern-toolbar__btn { padding: 15px 13px; gap: 10px; min-height: 98px; border-right: 1px solid var(--inn-line); border-top: 1px solid var(--inn-line); }
+  .inn-hall .tavern-toolbar__btn:nth-child(-n+2) { border-top: 0; }
+  .inn-hall .tavern-toolbar__btn:nth-child(even) { border-right: 0; }
+  .inn-hall .tavern-toolbar__btn:nth-child(3) { border-right: 1px solid var(--inn-line); }
+  .inn-hall .inn-nav-adventures { min-height: 80px; }
+  .inn-hall .inn-nav-icon { width: 23px; height: 23px; }
+  .inn-overlay { padding: 12px; }
+  .inn-overlay .inn-dialog { max-height: calc(100dvh - 24px); border-radius: 10px; }
+  .inn-dialog .modal-header { padding: 17px; gap: 10px; }
+  .inn-dialog .modal-body { padding: 17px; }
+  .inn-dialog .modal-title { font-size: 1.3rem; }
+  .inn-dialog .tavern-menu-grid { gap: 8px; }
+  .inn-dialog .tavern-menu-btn { padding: 13px; min-height: 100px; }
+  .inn-dialog .lobby-room-card { align-items: flex-start; flex-direction: column; }
+  .inn-dialog .lobby-room-card__actions { align-self: flex-end; }
+  .inn-dialog .tavern-board-form-grid { grid-template-columns: 1fr; }
+  #tavernChatModal .inn-dialog { height: calc(100dvh - 24px); }
+  #tavernChatModal .tavern-chat-header__actions { gap: 6px; }
+  #tavernChatModal #tavern-chat-users-btn { padding: 7px 9px; font-size: .75rem; }
+  #tavernChatModal .tavern-chat-tabs { padding: 10px 13px; }
+  #tavernChatModal .tavern-chat-list { padding: 14px; }
+  #tavernChatModal .tavern-chat-item { width: 94%; padding: 11px 13px; }
+  #tavernChatModal .tavern-chat-form { flex-direction: row; padding: 12px 13px 6px; gap: 8px; }
+  #tavernChatModal #tavern-chat-send { min-width: 0; padding: 10px; }
+  #tavernChatModal .inn-chat-hint { padding: 4px 13px 12px; gap: 8px; font-size: .6875rem; }
+  body.lobby-active .personal-settings__tabs { display: grid; grid-template-columns: 1.3fr 1fr 1fr; padding: 12px 17px; gap: 6px; }
+  body.lobby-active .personal-settings__tabs button { min-width: 0; padding: 9px 5px; font-size: .75rem; }
+  body.lobby-active .personal-settings__panel>[data-personal-panel],body.lobby-active .personal-settings__status { padding-left: 17px; padding-right: 17px; }
+}
+@media (max-width: 420px) {
+  .inn-login { padding: 24px; }
+  .inn-hall .tavern-topbar { padding: 17px; gap: 12px; grid-template-columns: minmax(0,1fr) 72px; }
+  .inn-hall .tavern-topbar__banner { width: 72px; height: 62px; }
+  .inn-hall .inn-eyebrow { font-size: .625rem; letter-spacing: .09em; }
+  .inn-hall .tavern-topbar__title { font-size: 1.375rem; }
+  .inn-hall .tavern-toolbar__btn { padding: 13px 10px; gap: 8px; font-size: .8125rem; }
+  .inn-nav-copy small { font-size: .6875rem; }
+  .inn-dialog .room-entry-role-grid { grid-template-columns: 1fr; }
+  .inn-dialog .room-entry-role-btn { min-height: 64px; }
+  #tavernChatModal #tavern-chat-users-btn { width: 36px; min-height: 36px; padding: 0; }
+  #tavernChatModal #tavern-chat-users-btn span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .inn-hall *, .inn-login * { transition: none !important; } }

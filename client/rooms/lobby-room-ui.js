@@ -205,9 +205,9 @@ function showRoomAccessPopup(message, title = 'Ошибка входа') {
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'roomAccessPopup';
-      overlay.className = 'modal-overlay hidden';
+      overlay.className = 'modal-overlay inn-overlay hidden';
       overlay.innerHTML = `
-        <div class="modal tavern-modal room-entry-modal" style="max-width:460px;">
+        <div class="modal tavern-modal room-entry-modal inn-dialog" role="dialog" aria-modal="true" aria-labelledby="roomAccessPopupTitle" style="max-width:460px;">
           <div class="modal-header">
             <div>
               <div class="modal-title" id="roomAccessPopupTitle">Ошибка входа</div>
