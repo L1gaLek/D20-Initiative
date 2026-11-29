@@ -1,6 +1,6 @@
 import {abilities,skills,races,classes,backgrounds,alignments,features} from './catalog.mjs';
 import {resolveClass,applyAdvancements,archetypeTitles,styles,languages as languageOptions} from './progression.mjs';
-import {generateStory} from './story.mjs';
+import {generateStory} from './story.mjs?v=20261129-growth-2';
 export {abilities,skills,races,classes,backgrounds,alignments};
 export {generateStory};
 export const getPlan=(options,strict=false)=>generate(options,{planOnly:true,strict});

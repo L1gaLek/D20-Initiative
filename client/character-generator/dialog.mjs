@@ -1,6 +1,6 @@
-import {generate,getPlan,generateName,abilities,races,classes,backgrounds,alignments,mod} from './engine.mjs?v=20261129-growth-1';
+import {generate,getPlan,generateName,abilities,races,classes,backgrounds,alignments,mod} from './engine.mjs?v=20261129-growth-2';
 import {subclasses,feats,styles,styleOptions,languages} from './progression.mjs';
-import {adaptationModes} from './story.mjs';
+import {adaptationModes} from './story.mjs?v=20261129-growth-2';
 let assetsPromise=null,active=null;
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const signed=value=>value>=0?'+'+value:String(value);
