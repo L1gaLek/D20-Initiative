@@ -24,7 +24,7 @@
     overlay.querySelector('[data-personal-close]').onclick=close;
     overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',e=>{
-      if(document.querySelector('.personal-delete-dialog[open]'))return;
+      if(document.querySelector('.personal-delete-dialog[open],.character-workshop[open]'))return;
       if(overlay.classList.contains('hidden')||!document.getElementById('sheet-modal').classList.contains('hidden'))return;
       if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}
       if(e.key==='Tab'){
@@ -34,6 +34,10 @@
       }
     },true);
     overlay.querySelector('.personal-settings__create').onclick=()=>void createCharacter();
+    const createButton=overlay.querySelector('.personal-settings__create'),actions=document.createElement('div');
+    actions.className='personal-settings__actions';createButton.before(actions);actions.append(createButton);
+    const generateButton=document.createElement('button');generateButton.type='button';generateButton.className='personal-settings__generate';generateButton.textContent='✧ Сгенерировать персонажа';
+    generateButton.onclick=()=>void openGenerator(generateButton);actions.append(generateButton);
     const tabs=[...overlay.querySelectorAll('[data-personal-tab]')];
     tabs.forEach((tab,index)=>{tab.onclick=()=>switchTab(tab.dataset.personalTab);tab.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=tabs[e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];switchTab(next.dataset.personalTab);next.focus();};});
     window.addEventListener('d20-preferences-saved',()=>{if(activeTab==='settings')status.textContent='Настройки сохранены';});
@@ -241,6 +245,48 @@
       const result=await window.CharactersApi.saveSavedBase({name,state:{schemaVersion:1,savedAt:new Date().toISOString(),characterKey:crypto.randomUUID(),data:{source:'manual',parsed:{name:{value:name}}}}});
       await reload();const row=rows.find(row=>row.id===result.character.id);await select(result.character.id,key(row||result.character));
     }catch(error){status.textContent=error.message;}finally{create.disabled=false;}
+  }
+  async function openGenerator(button){
+    if(loading||button.disabled)return;
+    const owner=userId();button.disabled=true;
+    try{
+      await drain(session);if(owner!==userId())return;
+      const {openWorkshop}=await import('./character-generator/dialog.mjs?v=20261129-hero-1');
+      if(owner!==userId()||overlay.classList.contains('hidden'))return;
+      await openWorkshop({
+        canUse:()=>owner===userId()&&!overlay.classList.contains('hidden'),
+        save:async draft=>{
+          if(owner!==userId())throw new Error('Аккаунт изменился. Откройте мастерскую заново.');
+          // The preview is local. Only an explicit save creates a new family;
+          // existing characters and their saves are never replaced.
+          draft.characterKey ||= crypto.randomUUID();
+          const findCommitted=async()=>{
+            if(owner!==userId())return null;
+            const result=await window.CharactersApi.listSavedBases();
+            return result.list?.find(row=>row.characterKey===draft.characterKey)||null;
+          };
+          if(draft.saveAttempted){const existing=await findCommitted();if(existing)return existing;}
+          draft.saveAttempted=true;
+          try{
+            const result=await window.CharactersApi.saveSavedBase({name:draft.name,state:{schemaVersion:1,savedAt:new Date().toISOString(),characterKey:draft.characterKey,data:{source:'d20-workshop',parsed:copy(draft.sheet)}}});
+            return {...result.character,characterKey:draft.characterKey};
+          }catch(error){
+            // The server may have committed while its response was lost. Recover
+            // the same family instead of creating another character on retry.
+            const existing=await findCommitted().catch(()=>null);if(existing)return existing;
+            throw error;
+          }
+        },
+        onSaved:async(saved,showSheet)=>{
+          if(owner!==userId())return;
+          const refreshed=await reload();
+          if(owner!==userId())return;
+          if(!refreshed){rows.unshift(saved);render();status.textContent='Персонаж сохранён. Не удалось обновить список; откройте его повторно.';}
+          else status.textContent='Персонаж сохранён в «Мои персонажи»';
+          if(showSheet)await select(saved.id,key(saved));
+        }
+      });
+    }catch(error){status.textContent='Не удалось открыть мастерскую: '+error.message;}finally{button.disabled=false;}
   }
   document.getElementById('sheet-content')?.addEventListener('click',event=>{
     if(window.__sheetCtx?.personal && event.target.closest('.lss-dice-btn,[data-weapon-roll-atk],[data-weapon-roll-dmg],[data-cpw-sub-roll],[data-spell-roll-header],[data-death-save-roll],[data-inv-transfer],[data-coins-transfer]')) { event.preventDefault();event.stopImmediatePropagation(); }
