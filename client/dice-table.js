@@ -2,7 +2,7 @@
 // consumes the confirmed dice event; it never generates or saves game results.
 (function(){
   'use strict';
-  const base=new URL('dice-table/',document.currentScript.src),version='20261124-charge-2';
+  const base=new URL('dice-table/',document.currentScript.src),version='20261130-relic-1';
   let root,stage,caption,summary,pendingLabel,dialog,home,engine,loading,worker,job=0,generation=0;
   let room='',queue=[],busy=false,timer=null,state='idle',accepted=0,completed=0,last=[],failed=false,visible=true;
   const seen=new Map(),fingerprints=new Map(),jobs=new Map();
@@ -157,7 +157,7 @@
   function fallback(items){
     stage.classList.add('has-dice','dice-table__stage--fallback');
     stage.querySelector('.dice-table__fallback')?.remove();const wrap=document.createElement('div');wrap.className='dice-table__fallback';
-    for(const item of items)for(const die of item.dice.slice(0,40)){const el=document.createElement('span');el.textContent=die.mode==='tens'?String((die.value%10)*10).padStart(2,'0'):die.mode==='ones'?String(die.value%10):String(die.value);el.title='d'+die.sides;const critical=Number(die.sides)===20?(Number(die.value)===20?'success':Number(die.value)===1?'failure':''):'';if(critical&&window.PersonalPreferences?.get().criticalEffects!==false){el.dataset.critical=critical;el.title+=' · '+(critical==='success'?'Критическая удача':'Критический провал');}wrap.append(el);}
+    for(const item of items)for(const die of item.dice.slice(0,40)){const el=document.createElement('span');el.textContent=die.mode==='tens'?String((die.value%10)*10).padStart(2,'0'):die.mode==='ones'?String(die.value%10):String(die.value);el.title='d'+die.sides;const critical=Number(die.sides)===20?(Number(die.value)===20?'success':Number(die.value)===1?'failure':''):'';if(critical&&window.PersonalPreferences?.get().criticalEffects!==false){el.dataset.critical=critical;el.title+=' · '+(critical==='success'?'Критическая удача':'Критический провал');}const skin=window.D20Appearance.style(die.diceStyle);if(skin.relic){const label=el.textContent,canvas=document.createElement('canvas');canvas.width=canvas.height=100;window.DiceRelicArt.draw(canvas.getContext('2d'),skin.relic);canvas.setAttribute('aria-hidden','true');const value=document.createElement('b');value.textContent=label;el.replaceChildren(canvas,value);el.classList.add('dice-table__relic-fallback');el.style.background=skin.base;el.style.borderColor=skin.edge;el.style.color=skin.ink;}wrap.append(el);}
     stage.append(wrap);
   }
   function showSummary(items,settled){

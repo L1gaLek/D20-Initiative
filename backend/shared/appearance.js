@@ -20,7 +20,11 @@
     {id:'dunes',name:'Пески времени',description:'Слоистые золотистые барханы и медная гравировка',base:'#b77936',accent:'#f5d39b',ink:'#3e2d27',edge:'#9b6037',pattern:'dunes',font:'Georgia',metal:.18,rough:.7},
     {id:'malachite',name:'Малахитовая жила',description:'Полированный зелёный камень с волнистыми полосами',base:'#155c40',accent:'#70bb7e',ink:'#ffedbf',edge:'#bed296',pattern:'malachite',font:'Georgia',metal:.25,rough:.22},
     {id:'citrus',name:'Цитрусовая алхимия',description:'Лимонно-апельсиновые дольки под прозрачной эмалью',base:'#c45b21',accent:'#ffcc4c',ink:'#442d21',edge:'#f0d58b',pattern:'citrus',font:'Trebuchet MS',metal:.08,rough:.23},
-    {id:'oracle',name:'Карты оракула',description:'Чёрный лак, золотые солнца, полумесяцы и рамки карт',base:'#242137',accent:'#77634b',ink:'#f1d093',edge:'#b49b62',pattern:'tarot',font:'Palatino Linotype',metal:.4,rough:.32}
+    {id:'oracle',name:'Карты оракула',description:'Чёрный лак, золотые солнца, полумесяцы и рамки карт',base:'#242137',accent:'#77634b',ink:'#f1d093',edge:'#b49b62',pattern:'tarot',font:'Palatino Linotype',metal:.4,rough:.32},
+    {id:'mordor',name:'Око Мордора',collection:'Средиземье',description:'Дымчатый обсидиан, огненное око Саурона внутри и медная гравировка',base:'#17161b',accent:'#d96b29',ink:'#ffe1ae',edge:'#775847',pattern:'reliquary',relic:'eye',font:'Georgia',metal:.08,rough:.15,crystal:true,shellOpacity:.38},
+    {id:'one-ring',name:'Единое кольцо',collection:'Средиземье',description:'Прозрачный янтарный кубик с объёмным золотым кольцом и светящейся вязью',base:'#463620',accent:'#d6b06b',ink:'#fff1cc',edge:'#a68a51',pattern:'reliquary',relic:'ring',font:'Palatino Linotype',metal:.06,rough:.13,crystal:true,shellOpacity:.22},
+    {id:'arkenstone',name:'Аркенстон',collection:'Средиземье',description:'Светлый дымчатый кристалл, сияющий огранённый Аркенстон в сердцевине',base:'#596c7c',accent:'#b9e4f2',ink:'#edfaff',edge:'#a2bdca',pattern:'reliquary',relic:'arkenstone',font:'Georgia',metal:.03,rough:.12,crystal:true,shellOpacity:.22},
+    {id:'gondor',name:'Белое древо',collection:'Средиземье',description:'Ночная смола, серебряное древо Гондора, корона и семь звёзд внутри',base:'#18262c',accent:'#b8c9c0',ink:'#f2efdb',edge:'#8b9e9f',pattern:'reliquary',relic:'tree',font:'Palatino Linotype',metal:.08,rough:.16,crystal:true,shellOpacity:.24}
   ].map(Object.freeze);
   const defaults=Object.freeze({boardBackground:'#2a2a2a',boardGrid:'#666666',diceStyle:'astral'});
   const style=id=>styles.find(item=>item.id===id)||styles[0];

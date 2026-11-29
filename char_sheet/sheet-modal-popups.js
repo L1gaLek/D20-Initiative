@@ -1371,7 +1371,7 @@ function applyLongRest(){
   // ================== POPUP HELPERS (внутренние окна) ==================
   function openPopup({ title="", bodyHtml="" } = {}) {
     const overlay = document.createElement("div");
-    overlay.className = "popup-overlay";
+    overlay.className = "popup-overlay sheet-themed-popup";
     overlay.innerHTML = `
       <div class="popup-card" role="dialog" aria-modal="true">
         <div class="popup-head">

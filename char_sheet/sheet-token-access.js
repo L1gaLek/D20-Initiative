@@ -51,15 +51,19 @@ function renderTokenAccessControls(player) {
     bar = document.createElement('div');
     bar.id = 'sheet-token-access';
     bar.className = 'sheet-token-access';
-    sheetSubtitle.after(bar);
+    const disclosure=document.createElement('details');disclosure.className='sheet-access-disclosure';
+    const viewport=globalThis.matchMedia?.('(min-width:761px)');disclosure.open=viewport?.matches??true;viewport?.addEventListener('change',event=>{disclosure.open=event.matches;});
+    const title=document.createElement('summary');title.textContent='Права и передача персонажа';disclosure.append(title,bar);sheetSubtitle.after(disclosure);
   }
   bar.replaceChildren();
   bar.hidden = !!ctx?.personal;
+  const disclosure=bar.closest('.sheet-access-disclosure');if(disclosure)disclosure.hidden=!!ctx?.personal;
   if (ctx?.personal) { tokenAccessView = null; document.getElementById('sheet-affiliation')?.remove(); return; }
   const role = window.normalizeRoleForApp?.(ctx?.getMyRole?.()) || ctx?.getMyRole?.();
   const uid = String(ctx?.getMyId?.() || '');
   const owner = String(player.ownerId || '');
   const mayManage = role === 'GM' || (role === 'Player' && uid === owner);
+  if(disclosure)disclosure.hidden=!mayManage&&!player.controllerId;
   tokenAccessView={bar,player,owner,roomId:String(ctx?.getRoomId?.()||''),controls:[]};
   const persist = async (action, value) => {
     flushSheetSaves(player.id);

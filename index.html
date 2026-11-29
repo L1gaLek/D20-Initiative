@@ -18,15 +18,16 @@
 <link rel="stylesheet" href="style/token-navigation.css?v=20261122-egress-1">
 <link rel="stylesheet" href="style/players.css?v=20261122-egress-1">
 <link rel="stylesheet" href="style/gameplay.css?v=20261122-egress-1">
-<link rel="stylesheet" href="style/dice-table.css?v=20261124-charge-2">
+<link rel="stylesheet" href="style/dice-table.css?v=20261130-relic-1">
 <link rel="stylesheet" href="style/cursors.css?v=20261122-egress-1">
-<link rel="stylesheet" href="style/personal-settings.css?v=20261123-roster-1">
+<link rel="stylesheet" href="style/personal-settings.css?v=20261130-relic-1">
 <link rel="stylesheet" href="style/character-generator.css?v=20261129-expanded-1">
 <link rel="stylesheet" href="style/room-panels.css?v=20261122-table-layout-1">
 <link rel="stylesheet" href="style/room-workspace.css?v=20261123-tray-1">
 <link rel="stylesheet" href="style/room-dialogs.css?v=20261123-polish-1">
 <link rel="stylesheet" href="style/token-mini.css?v=20261124-painted-turns-1">
 <link rel="stylesheet" href="style/tavern.css?v=20261129-sign-1">
+<link rel="stylesheet" href="style/character-sheet.css?v=20261130-dossier-1">
 </head>
 <body class="lobby-active">
 
@@ -788,9 +789,10 @@
 
 <!-- ================== MODAL: SHEET INFO ================== -->
 <div id="sheet-modal" class="modal-overlay hidden" aria-hidden="true">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="modal-header">
       <div>
+        <span class="sheet-heading-eyebrow">К20 Инициатива · Досье приключенца</span>
         <div id="sheet-title-row" class="sheet-title-row"><div class="modal-title" id="sheet-title">Информация о персонаже</div></div>
         <div class="modal-subtitle" id="sheet-subtitle"></div>
       </div>
@@ -833,12 +835,13 @@
   <script src="backend/shared/combat-state.js?v=20261122-egress-1"></script>
   <script src="client/dice-table/log-timing.js?v=20261122-dice-controls-1"></script>
   <script src="backend/shared/dice-presentation.js?v=20261124-charge-2"></script>
-  <script src="backend/shared/appearance.js?v=20261123-gallery-2"></script>
-  <script src="client/dice-table/appearance.js?v=20261123-gallery-2"></script>
+  <script src="backend/shared/appearance.js?v=20261130-relic-1"></script>
+  <script src="client/dice-table/relic-art.js?v=20261130-relic-1"></script>
+  <script src="client/dice-table/appearance.js?v=20261130-relic-1"></script>
   <script src="client/personal-preferences.js?v=20261123-appearance-1"></script>
   <script src="client/dice-table/critical-feedback.js?v=20261122-cabinet-1"></script>
   <script src="client/dice-table/charge.js?v=20261124-charge-2"></script>
-  <script src="client/dice-table.js?v=20261124-charge-2"></script>
+  <script src="client/dice-table.js?v=20261130-relic-1"></script>
   <script src="client/message-ui.js?v=20261125-realtime-1"></script>
   <script src="client/board-players.js?v=20261124-painted-turns-1"></script>
   <script src="client/room-dialogs.js?v=20261123-polish-1"></script>
@@ -865,7 +868,7 @@
   <script src="char_sheet/sheet-saved-bases.js?v=20261122-egress-1"></script>
   
 <script src="char_sheet/sheet-modal-core.js?v=20261122-personal-1"></script>
-<script src="char_sheet/sheet-modal-popups.js?v=20261129-growth-1"></script>
+<script src="char_sheet/sheet-modal-popups.js?v=20261130-dossier-1"></script>
 <script src="char_sheet/sheet-modal-data.js?v=20261129-growth-1"></script>
 <script src="backend/shared/damage-rolls.js?v=20261122-egress-1"></script>
 <script src="char_sheet/weapon-damage.js?v=20261122-egress-1"></script>
@@ -875,9 +878,9 @@
 <script src="char_sheet/inventory-transfer.js?v=20261122-egress-1"></script>
 <script src="char_sheet/sheet-modal-bindings.js?v=20261129-growth-1"></script>
 <script src="char_sheet/monster-sheet-modal.js?v=20261124-outfits-1"></script>
-<script src="char_sheet/sheet-token-access.js?v=20261122-personal-1"></script>
-<script src="char_sheet/sheet-modal-render.js?v=20261129-growth-1"></script>
-<script src="client/personal-settings.js?v=20261129-expanded-1"></script>
+<script src="char_sheet/sheet-token-access.js?v=20261130-dossier-1"></script>
+<script src="char_sheet/sheet-modal-render.js?v=20261130-dossier-1"></script>
+<script src="client/personal-settings.js?v=20261130-relic-1"></script>
 <script src="client/app/tavern-presentation.js?v=20261129-tavern-1"></script>
 
 </body>

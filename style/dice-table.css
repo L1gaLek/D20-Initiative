@@ -85,3 +85,4 @@
 button.is-charging{outline:1px solid #f2cc7c;outline-offset:2px;filter:brightness(1.15)}
 #dice-stack .dice-table__footer .dice-table__caption{flex:1;min-width:0}
 #dice-stack .dice-table__footer .dice-table__pending{flex:none}
+.dice-table__fallback .dice-table__relic-fallback{position:relative;width:76px;height:76px;box-sizing:border-box;isolation:isolate;overflow:hidden}.dice-table__relic-fallback canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.dice-table__relic-fallback b{position:absolute;bottom:3px;right:5px;z-index:1;min-width:22px;padding:2px 4px;border-radius:4px;background:#121a18d9;font:700 19px Georgia,serif;text-align:center}

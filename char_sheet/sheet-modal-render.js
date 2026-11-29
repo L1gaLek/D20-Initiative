@@ -1,5 +1,9 @@
   // ================== RENDER
   // ================== RENDER ==================
+  function renderSheetTabIcon(id) {
+    const paths={basic:'M5 3h12a2 2 0 0 1 2 2v16H6a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2ZM3 17h16M8 7h7M8 11h5',spells:'m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM19 3v4M17 5h4',combat:'m4 3 12 12M3 3l1 5 4-4-5-1ZM15 13l4 4M13 16l4-4M17 17l3 3M20 3 8 15M21 3l-1 5-4-4 5-1ZM9 13l-4 4M11 16l-4-4M7 17l-3 3',inventory:'M5 8h14l1 12H4L5 8ZM8 8V6a4 4 0 0 1 8 0v2M4.5 12h15M9 15h6',shop:'M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 6v4M10.5 7.5h3M5 12v6c0 2 3 3 7 3s7-1 7-3v-6M5 16c0 2 3 3 7 3s7-1 7-3',personality:'M3 5c5-2 13-2 18 0v5c0 6-5 10-9 12-4-2-9-6-9-12V5ZM7 9l3 1M17 9l-3 1M8 15c3-2 5-2 8 0',appearance:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM5 21v-3a7 7 0 0 1 14 0v3H5Z',notes:'M4 20h7M6 16l3 1 11-11-3-3L6 14v2ZM13 7l4 4M6 17l-2 3',wildshape:'M7 13c2-5 8-5 10 0 2 2 3 6 0 7-2 1-3-1-5-1s-3 2-5 1c-3-1-2-5 0-7ZM6 4a2 3 0 1 0 0 6 2 3 0 0 0 0-6ZM12 2a2 3 0 1 0 0 6 2 3 0 0 0 0-6ZM18 4a2 3 0 1 0 0 6 2 3 0 0 0 0-6Z'};
+    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[id]||paths.basic}"></path></svg>`;
+  }
   function renderAbilitiesGrid(vm) {
     const d20SvgMini = `
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -1613,7 +1617,7 @@ function renderShopTab(vm, canEdit) {
 
     const shieldEquipped = !!String(player?.sheet?.parsed?.appearance?.slots?.shield || '').trim();
 
-    sheetTitle.textContent = `Инфа: ${player.name}`;
+    sheetTitle.textContent = 'Лист персонажа';
     renderSheetSubtitle(player, player.isBase ? 'Основа' : 'Токен');
 
     ensurePlayerSheetWrapper(player);
@@ -1768,12 +1772,12 @@ function renderShopTab(vm, canEdit) {
     const hero = `
       <div class="sheet-hero">
         <div class="sheet-hero-top">
-          <div>
+          <div class="sheet-hero-identity"><span class="sheet-hero-seal" aria-hidden="true">К20</span><div>
             <div class="sheet-hero-title">${escapeHtml(vm.name)}</div>
             <div class="sheet-hero-sub">
-              ${escapeHtml(vm.cls)} • lvl ${escapeHtml(vm.lvl)} • ${escapeHtml(vm.race)}
+              ${escapeHtml(vm.cls)} · ${escapeHtml(vm.lvl)} ур. · ${escapeHtml(vm.race)}
             </div>
-          </div>
+          </div></div>
           <div class="sheet-chips">
             <div class="sheet-chip sheet-chip--rest" data-hero="rest" title="Отдых">
               <button class="rest-half rest-half--short" type="button" data-rest="short" title="Короткий отдых" aria-label="Короткий отдых">
@@ -1795,7 +1799,7 @@ function renderShopTab(vm, canEdit) {
               </svg>
             </div>
             <div class="sheet-chip" data-hero="prof" title="Бонус мастерства">
-              <div class="k">Владение</div>
+              <div class="k">Мастерство</div>
               <input class="sheet-chip-input" type="number" min="0" max="10" ${canEdit ? "" : "disabled"} data-sheet-path="proficiency" value="${escapeHtml(String(vm.profBonus))}">
             </div>
 
@@ -1848,10 +1852,10 @@ function renderShopTab(vm, canEdit) {
     const mainTabs = tabs.filter(t => t.id !== "shop" && t.id !== "wildshape");
 
     const sidebarHtml = `
-      <div class="sheet-sidebar">
+      <nav class="sheet-sidebar" aria-label="Разделы листа персонажа">
         ${mainTabs.map(t => `
-          <button class="sheet-tab ${t.id === activeTab ? "active" : ""}" data-tab="${t.id}" title="${escapeHtml(t.label)}">
-            <span class="sheet-tab__icon" aria-hidden="true">${escapeHtml(t.icon || "•")}</span>
+          <button class="sheet-tab ${t.id === activeTab ? "active" : ""}" data-tab="${t.id}" aria-pressed="${t.id === activeTab}" title="${escapeHtml(t.label)}">
+            <span class="sheet-tab__icon" aria-hidden="true">${renderSheetTabIcon(t.id)}</span>
             <span class="sheet-tab__label">${escapeHtml(t.label)}</span>
           </button>
         `).join("")}
@@ -1859,8 +1863,8 @@ function renderShopTab(vm, canEdit) {
         <div class="sheet-tab-sep"></div>
 
         ${wildShapeTab ? `
-          <button class="sheet-tab sheet-tab--wildshape ${wildShapeTab.id === activeTab ? "active" : ""}" data-tab="${wildShapeTab.id}" title="${escapeHtml(wildShapeTab.label)}">
-            <span class="sheet-tab__icon" aria-hidden="true">${escapeHtml(wildShapeTab.icon || "вЂў")}</span>
+          <button class="sheet-tab sheet-tab--wildshape ${wildShapeTab.id === activeTab ? "active" : ""}" data-tab="${wildShapeTab.id}" aria-pressed="${wildShapeTab.id === activeTab}" title="${escapeHtml(wildShapeTab.label)}">
+            <span class="sheet-tab__icon" aria-hidden="true">${renderSheetTabIcon("wildshape")}</span>
             <span class="sheet-tab__label">${escapeHtml(wildShapeTab.label)}</span>
           </button>
         ` : ""}
@@ -1868,12 +1872,12 @@ function renderShopTab(vm, canEdit) {
         <div class="sheet-tab-spacer"></div>
 
         ${shopTab ? `
-          <button class="sheet-tab sheet-tab--shop ${shopTab.id === activeTab ? "active" : ""}" data-tab="${shopTab.id}" title="${escapeHtml(shopTab.label)}">
-            <span class="sheet-tab__icon" aria-hidden="true">${escapeHtml(shopTab.icon || "•")}</span>
+          <button class="sheet-tab sheet-tab--shop ${shopTab.id === activeTab ? "active" : ""}" data-tab="${shopTab.id}" aria-pressed="${shopTab.id === activeTab}" title="${escapeHtml(shopTab.label)}">
+            <span class="sheet-tab__icon" aria-hidden="true">${renderSheetTabIcon("shop")}</span>
             <span class="sheet-tab__label">${escapeHtml(shopTab.label)}</span>
           </button>
         ` : ""}
-      </div>
+      </nav>
     `;
 
     const mainHtml = `
@@ -1949,7 +1953,7 @@ function renderShopTab(vm, canEdit) {
         player._activeSheetTab = tabId;
         if (player?.id) { const st = getUiState(player.id); st.activeTab = tabId; }
 
-        tabButtons.forEach(b => b.classList.remove("active"));
+        tabButtons.forEach(b => {b.classList.remove("active");b.setAttribute('aria-pressed',String(b===btn));});
         btn.classList.add("active");
 
         if (main) {
