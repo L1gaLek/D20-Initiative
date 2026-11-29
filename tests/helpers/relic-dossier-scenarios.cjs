@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 module.exports=async({pages,h,requests,screenshotDir})=>{
-  const [gm,owner,other]=pages,picture=async(page,selector,name)=>{if(screenshotDir){fs.mkdirSync(screenshotDir,{recursive:true});await page.locator(selector).screenshot({path:path.join(screenshotDir,name+'.png')});}};
+  const [gm,owner,other]=pages,picture=async(page,selector,name)=>{if(screenshotDir){fs.mkdirSync(screenshotDir,{recursive:true});await page.locator(selector).first().screenshot({path:path.join(screenshotDir,name+'.png')});}};
   for(const page of pages)await page.evaluate(()=>PersonalPreferences.set({reduceDiceMotion:true}));
   await owner.locator('.dice-table__expand').click();
   for(const [id,kind]of (process.env.D20_DOSSIER_LAYOUT_ONLY?[]:[['mordor','eye'],['one-ring','ring'],['arkenstone','arkenstone'],['gondor','tree']])){
@@ -12,17 +12,30 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   }
   if(!process.env.D20_DOSSIER_LAYOUT_ONLY){await other.evaluate(()=>document.querySelector('.dice-table__canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})));assert.equal(await other.locator('.dice-table__relic-fallback canvas').count(),2);assert.deepEqual(await other.locator('.dice-table__relic-fallback b').allTextContents(),['20','1']);}
   await owner.locator('.dice-table-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
-  await owner.evaluate(async()=>{const e=await import('./client/character-generator/engine.mjs?v=20261129-expanded-1'),[equipment,spells]=await Promise.all(['equipment_srd5_ru.json','spells_srd_db.json'].map(f=>fetch(f).then(r=>r.json()))),p=players.find(p=>p.id==='player-1');p.sheet.parsed=e.generate({name:p.name,race:'Человек',gender:'male',classId:'wizard',level:8,background:'sage',seed:'dossier-preview'},{equipment,spells}).sheet;InfoModal.open(p);});
+  await owner.evaluate(async()=>{
+    const e=await import('./client/character-generator/engine.mjs?v=20261129-expanded-1'),[equipment,spells]=await Promise.all(['equipment_srd5_ru.json','spells_srd_db.json'].map(f=>fetch(f).then(r=>r.json()))),p=players.find(p=>p.id==='player-1');
+    const s=p.sheet.parsed=e.generate({name:p.name,race:'Человек',gender:'male',classId:'wizard',level:8,background:'sage',seed:'dossier-preview'},{equipment,spells}).sheet;
+    s.combat.powersDefs=[{id:'layout-power',name:'Восстановление древней магической энергии',slotsMax:12,slotsState:Array(12).fill(true),recharge:'long',collapsed:true,subs:[{id:'layout-sub',name:'Дополнительная способность с длинным названием',stat:'int',exec:'attack',collapsed:true}]}];
+    s.combat.abilitiesEntries[0].title='Длинное название умения: магическое восстановление';
+    s.weaponsList[0].collapsed=false;s.weaponsList[0].damageModifiers=[{type:'dice',count:1,dice:'к6',description:'Огненный урон'},{type:'flat',value:2,description:'Магический бонус'}];
+    for(let n=1;n<=9;n++)s.spells['slots-'+n]={value:12,filled:0};
+    InfoModal.open(p);
+  });
   await owner.locator('#sheet-modal').waitFor({state:'visible'});
   assert.equal(await owner.locator('#sheet-title').innerText(),'Лист персонажа');assert.equal(await owner.locator('.sheet-tab__icon svg').count(),9);
+  assert.equal(Math.round(await owner.locator('#sheet-modal>.modal').evaluate(el=>el.getBoundingClientRect().width)),1100);
+  assert.deepEqual(await owner.locator('.profile-col').evaluateAll(nodes=>nodes.map(n=>n.querySelectorAll('[data-sheet-path]').length)),[6,2,1]);
+  assert.ok(await owner.locator('.profile-initiative input').evaluate(el=>el.getBoundingClientRect().width<=72));
   await picture(owner,'#sheet-modal>.modal','dossier-basic-desktop');
   for(const tab of ['spells','combat','inventory','personality','notes','appearance','wildshape']){
     await owner.locator(`.sheet-tab[data-tab="${tab}"]`).click();assert.equal(await owner.locator(`.sheet-tab[data-tab="${tab}"]`).getAttribute('aria-pressed'),'true');
     if(['combat','notes'].includes(tab))await picture(owner,'#sheet-modal>.modal','dossier-'+tab+'-desktop');
+    if(tab==='combat'){await picture(owner,'.combat-powers-card','dossier-powers-desktop');await picture(owner,'.combat-abilities-card','dossier-abilities-desktop');}
   }
   await owner.locator('.sheet-tab[data-tab=notes]').click();await owner.locator('[data-note-add]').click();await owner.locator('.note-body [data-rte-editor]').last().fill('Заметка в обновлённом досье');
   await owner.waitForFunction(()=>InfoModal.getEditorPlayer()?.sheet?.parsed?.notes?.entries?.some(n=>n.text==='Заметка в обновлённом досье'));
   await owner.locator('.sheet-tab[data-tab=basic]').click();
+  await owner.locator('[data-sheet-path="initiativeBonus.value"]').fill('3');
   for(const width of [1440,1024,768,390,320]){
     await owner.setViewportSize({width,height:844});await owner.locator('.sheet-tab[data-tab=basic]').click();
     const metrics=await owner.locator('#sheet-modal>.modal').evaluate(el=>{const m=el.getBoundingClientRect(),main=el.querySelector('#sheet-main');return {x:m.x,y:m.y,w:m.width,h:m.height,vw:innerWidth,vh:innerHeight,mainH:main.clientHeight,overflow:main.scrollWidth-main.clientWidth,offenders:[...main.querySelectorAll("*")].filter(n=>n.getBoundingClientRect().right>main.getBoundingClientRect().right+1).slice(0,10).map(n=>({tag:n.tagName,class:n.className,w:n.getBoundingClientRect().width}))};});
@@ -31,6 +44,35 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
     if(metrics.overflow>1)await picture(owner,'#sheet-modal>.modal','dossier-overflow-'+width);
     assert.ok(metrics.x>=0&&metrics.y>=0&&metrics.x+metrics.w<=metrics.vw+1&&metrics.y+metrics.h<=metrics.vh+1,JSON.stringify(metrics));assert.ok(metrics.mainH>=130,JSON.stringify(metrics));assert.ok(metrics.overflow<=1,JSON.stringify(metrics));
     if(width===390){assert.equal(await owner.locator('.sheet-access-disclosure').getAttribute('open'),null);await picture(owner,'#sheet-modal>.modal','dossier-basic-390');}
+    for(const tab of ['basic','spells','combat','personality']){
+      await owner.locator('.sheet-tab[data-tab='+tab+']').click();
+      if(tab==='spells'){
+        const rows=await owner.locator('.slot-cell').evaluateAll(nodes=>new Set(nodes.map(n=>Math.round(n.getBoundingClientRect().top))).size);
+        assert.equal(rows,3,'nine slot levels stay in three rows at '+width);
+        await picture(owner,'.slots-frame','dossier-slots-'+width);
+        await owner.locator('[data-spell-desc-toggle]').first().click();
+        await picture(owner,'.spell-item','dossier-spell-'+width);
+      }
+      const issues=await owner.locator('#sheet-main').first().evaluate(root=>{
+        const issues=[],rect=n=>n.getBoundingClientRect(),main=rect(root);
+        if(root.scrollWidth>root.clientWidth+1)issues.push('main overflow');
+        for(const n of root.querySelectorAll('.lss-dot,.lss-save-dot,.slot-dot,.slot-nums,.weapon-actions,.cpw-sub-right')){
+          const frame=n.closest('.lss-skill-row,.lss-pill,.slot-cell,.weapon-card,.combat-power-def,.cpw-sub,.combat-ability-item'),a=rect(n),b=frame&&rect(frame);
+          if(a.width&&b&&(a.left<b.left-1||a.right>b.right+1||a.top<b.top-1||a.bottom>b.bottom+1))issues.push(n.className+' outside '+frame.className);
+        }
+        for(const head of root.querySelectorAll('.weapon-head,.cpw-def-head,.cpw-sub-head,.combat-ability-head')){
+          const a=rect(head.firstElementChild),b=rect(head.lastElementChild);
+          if(a.width&&b.width&&a.right>b.left+1&&b.right>a.left+1&&a.bottom>b.top+1&&b.bottom>a.top+1)issues.push(head.className+' overlaps');
+        }
+        return issues;
+      });
+      assert.deepEqual(issues,[],tab+' fits at '+width);
+      if(tab==='personality'){
+        const layout=await owner.locator('.personality-appearance').evaluate(el=>({width:el.getBoundingClientRect().width,parent:el.parentElement.clientWidth}));assert.ok(Math.abs(layout.width-layout.parent)<=1);
+      }
+      if(tab==='spells')await owner.locator('[data-spell-desc-toggle]').first().click();
+      if(width===1440||width===390)await picture(owner,'#sheet-modal>.modal','dossier-'+tab+'-'+width);
+    }
   }
   for(const tab of ['spells','combat','inventory','personality','notes','appearance','wildshape']){
     await owner.locator('.sheet-tab[data-tab='+tab+']').click();
@@ -39,5 +81,6 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   }
   await other.waitForFunction(()=>players.find(p=>p.id==='player-1')?.sheet?.parsed?.notes?.entries?.some(n=>n.text==='Заметка в обновлённом досье'));
   assert.ok(h.database().players.find(p=>p.id==='player-1').sheet.parsed.notes.entries.some(n=>n.text==='Заметка в обновлённом досье'),'edited dossier is persisted, not only visible locally');
-  console.log('PASS relics and dossier: four real inclusions relay to every client with correct 20/1; nine tabs, editable notes and viewport fit from 320 to 1440px');
+  assert.equal(Number(h.database().players.find(p=>p.id==='player-1').sheet.parsed.initiativeBonus.value),3,'regrouped profile field still saves');
+  console.log('PASS dossier: grouped profile saves, nine tabs, three slot rows, long ability names, contained controls and viewport fit from 320 to 1440px; four relics checked when dice playback is enabled');
 };

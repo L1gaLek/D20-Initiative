@@ -172,19 +172,21 @@
           <h4>Профиль</h4>
 
           <div class="profile-grid">
-            <div class="profile-col">
-              <div class="kv"><div class="k">Имя</div><div class="v"><input type="text" data-sheet-path="name.value" maxlength="35" style="width:180px"></div></div>
-              <div class="kv"><div class="k">Класс</div><div class="v"><input type="text" data-sheet-path="info.charClass.value" style="width:180px"></div></div>
-              <div class="kv"><div class="k">Архетип класса</div><div class="v"><input type="text" data-sheet-path="info.classArchetype.value" style="width:180px"></div></div>
-              <div class="kv"><div class="k">Уровень</div><div class="v"><input type="number" min="1" max="20" data-sheet-path="info.level.value" style="width:90px"></div></div>
-              <div class="kv"><div class="k">Бонус инициативы</div><div class="v"><input type="number" min="-100" max="100" data-sheet-path="initiativeBonus.value" title="Дополнительный бонус к модификатору Ловкости: черты и особенности класса" style="width:90px"></div></div>
+            <div class="profile-col profile-identity" role="group" aria-label="Персонаж">
+              <div class="kv"><div class="k">Имя</div><div class="v"><input type="text" data-sheet-path="name.value" maxlength="35"></div></div>
+              <div class="kv"><div class="k">Класс</div><div class="v"><input type="text" data-sheet-path="info.charClass.value"></div></div>
+              <div class="kv"><div class="k">Раса</div><div class="v"><select data-sheet-path="info.race.value" data-race-select ${canEdit ? "" : "disabled"}>${raceOptions}</select></div></div>
+              <div class="kv"><div class="k">Архетип расы</div><div class="v"><input type="text" data-sheet-path="info.raceArchetype.value"></div></div>
+              <div class="kv"><div class="k">Архетип класса</div><div class="v"><input type="text" data-sheet-path="info.classArchetype.value"></div></div>
+              <div class="kv"><div class="k">Уровень</div><div class="v"><input type="number" min="1" max="20" data-sheet-path="info.level.value"></div></div>
             </div>
 
-            <div class="profile-col">
-              <div class="kv"><div class="k">Раса</div><div class="v"><select data-sheet-path="info.race.value" data-race-select style="width:190px" ${canEdit ? "" : "disabled"}>${raceOptions}</select></div></div>
-              <div class="kv"><div class="k">Архетип расы</div><div class="v"><input type="text" data-sheet-path="info.raceArchetype.value" style="width:180px"></div></div>
-              <div class="kv"><div class="k">Предыстория</div><div class="v"><input type="text" data-sheet-path="info.background.value" style="width:180px"></div></div>
-              <div class="kv"><div class="k">Мировоззрение</div><div class="v"><input type="text" data-sheet-path="info.alignment.value" style="width:180px"></div></div>
+            <div class="profile-col profile-story" role="group" aria-label="Предыстория и мировоззрение">
+              <div class="kv"><div class="k">Предыстория</div><div class="v"><input type="text" data-sheet-path="info.background.value"></div></div>
+              <div class="kv"><div class="k">Мировоззрение</div><div class="v"><input type="text" data-sheet-path="info.alignment.value"></div></div>
+            </div>
+            <div class="profile-col profile-initiative">
+              <div class="kv"><div class="k">Бонус инициативы</div><div class="v"><input type="number" min="-100" max="100" data-sheet-path="initiativeBonus.value" title="Дополнительный бонус к модификатору Ловкости: черты и особенности класса"></div></div>
             </div>
           </div>
         </div>
@@ -253,7 +255,7 @@ function renderSpellCard({ level, name, href, desc, action }) {
         <div class="spell-item-desc hidden">
           <textarea class="spell-desc-editor" data-spell-desc-editor rows="6" placeholder="Описание (можно редактировать)…">${escapeHtml(text)}</textarea>
           <div class="sheet-card" style="margin-top:8px; padding:10px;">
-            <div style="display:grid; grid-template-columns:minmax(140px, 180px) minmax(120px, 1fr); gap:8px; align-items:end;">
+            <div class="spell-action-settings">
               <label style="display:flex; flex-direction:column; gap:4px;">
                 <span class="sheet-note">Действие</span>
                 <select data-spell-action-type>
@@ -1122,8 +1124,8 @@ function renderShopTab(vm, canEdit) {
       <div class="sheet-section">
         <h3>Личность</h3>
 
-        <div class="sheet-grid-2">
-          <div class="sheet-card">
+        <div class="sheet-grid-2 personality-grid">
+          <div class="sheet-card personality-appearance">
             <h4>Внешность</h4>
             <div class="notes-details-grid">
               <div class="kv"><div class="k">Пол</div><div class="v">
