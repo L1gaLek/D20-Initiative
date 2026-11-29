@@ -45,8 +45,9 @@
 #sheet-modal .sheet-chip .k{font-size:9px;font-weight:500;letter-spacing:.02em;color:var(--sheet-muted);line-height:1.4;white-space:nowrap}
 #sheet-modal .sheet-chip :is(.v,.sheet-chip-input){font-size:21px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--sheet-text);line-height:1.15}
 #sheet-modal .sheet-chip .sheet-chip-input{padding:1px 0;border:0;background:transparent;box-shadow:none;min-width:0;max-width:100%;height:28px;text-align:center;border-radius:3px}
-#sheet-modal .sheet-chip--rest{padding:0;overflow:hidden;display:flex;gap:0}
-#sheet-modal .rest-half{min-width:0;flex:1;min-height:54px;padding:5px;background:transparent;border:0;color:#d5c9ab}
+#sheet-modal .sheet-chip--rest{width:auto;padding:0;overflow:hidden;display:flex;gap:0}
+#sheet-modal .rest-half{min-width:0;flex:1;min-height:54px;padding:3px;background:transparent;border:0;color:#d5c9ab}
+#sheet-modal .sheet-chip--rest .rest-icon{width:18px;height:18px;flex:none}
 #sheet-modal .rest-half+.rest-half{border-left:1px solid #a38d5c40}
 #sheet-modal .rest-half:hover{background:#c3a47217}
 #sheet-modal .sheet-chip--hp{padding:7px 9px;isolation:isolate}

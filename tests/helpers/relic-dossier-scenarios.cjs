@@ -23,9 +23,11 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   await owner.locator('.sheet-tab[data-tab=notes]').click();await owner.locator('[data-note-add]').click();await owner.locator('.note-body [data-rte-editor]').last().fill('Заметка в обновлённом досье');
   await owner.waitForFunction(()=>InfoModal.getEditorPlayer()?.sheet?.parsed?.notes?.entries?.some(n=>n.text==='Заметка в обновлённом досье'));
   await owner.locator('.sheet-tab[data-tab=basic]').click();
-  for(const width of [1024,768,390,320]){
+  for(const width of [1440,1024,768,390,320]){
     await owner.setViewportSize({width,height:844});await owner.locator('.sheet-tab[data-tab=basic]').click();
     const metrics=await owner.locator('#sheet-modal>.modal').evaluate(el=>{const m=el.getBoundingClientRect(),main=el.querySelector('#sheet-main');return {x:m.x,y:m.y,w:m.width,h:m.height,vw:innerWidth,vh:innerHeight,mainH:main.clientHeight,overflow:main.scrollWidth-main.clientWidth,offenders:[...main.querySelectorAll("*")].filter(n=>n.getBoundingClientRect().right>main.getBoundingClientRect().right+1).slice(0,10).map(n=>({tag:n.tagName,class:n.className,w:n.getBoundingClientRect().width}))};});
+    const chips=await owner.locator('.sheet-chips>.sheet-chip').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};}));
+    for(let i=0;i<chips.length;i++)for(let j=i+1;j<chips.length;j++)assert.ok(chips[i].right<=chips[j].left+1||chips[j].right<=chips[i].left+1||chips[i].bottom<=chips[j].top+1||chips[j].bottom<=chips[i].top+1,'hero indicators do not overlap at '+width);
     if(metrics.overflow>1)await picture(owner,'#sheet-modal>.modal','dossier-overflow-'+width);
     assert.ok(metrics.x>=0&&metrics.y>=0&&metrics.x+metrics.w<=metrics.vw+1&&metrics.y+metrics.h<=metrics.vh+1,JSON.stringify(metrics));assert.ok(metrics.mainH>=130,JSON.stringify(metrics));assert.ok(metrics.overflow<=1,JSON.stringify(metrics));
     if(width===390){assert.equal(await owner.locator('.sheet-access-disclosure').getAttribute('open'),null);await picture(owner,'#sheet-modal>.modal','dossier-basic-390');}
