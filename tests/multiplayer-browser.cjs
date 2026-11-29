@@ -284,6 +284,7 @@ async function main() {
     if(process.env.D20_APPEARANCE_ONLY){await require('./helpers/appearance-scenarios.cjs')({pages,screenshotDir});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_WORKSPACE_ONLY){await require('./helpers/room-workspace-scenarios.cjs')({pages,screenshotDir});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_PANELS_ONLY){await require('./helpers/room-panels-scenarios.cjs')({pages,requests,screenshotDir});assert.deepEqual(errors,[]);return;}
+    if(process.env.D20_PROGRESSION_ONLY){await require('./helpers/character-progression-scenarios.cjs')({pages,requests,characterHarness,screenshotDir,h,broadcast});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_GENERATOR_ONLY){await require('./helpers/character-generator-scenarios.cjs')({pages,requests,characterHarness,screenshotDir,h,broadcast});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_PERSONAL_ONLY){await require('./helpers/personal-settings-scenarios.cjs')({pages,requests,characterHarness,screenshotDir,h,broadcast});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_DICE_ONLY||process.env.D20_TIMING_ONLY){await require('./helpers/dice-table-scenarios.cjs')({pages,h,broadcast,requests,base,screenshotDir});assert.deepEqual(errors,[]);return;}

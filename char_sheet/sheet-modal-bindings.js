@@ -186,7 +186,7 @@
     // passives (10 + skill bonus)
     const passiveKeys = ["perception", "insight", "investigation"];
     passiveKeys.forEach(k => {
-      const val = 10 + (sheet?.skills?.[k] ? calcSkillBonus(sheet, k) : 0);
+      const val = 10 + (sheet?.skills?.[k] ? calcSkillBonus(sheet, k) : 0) + safeInt(sheet?.passiveBonuses?.[k]?.value ?? sheet?.passiveBonuses?.[k],0);
       const el = root.querySelector(`.lss-passive-val[data-passive-val="${k}"]`);
       if (el) el.textContent = String(val);
     });

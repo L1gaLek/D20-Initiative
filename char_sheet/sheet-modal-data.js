@@ -836,7 +836,8 @@
       { key: "investigation", label: "Интеллект (Анализ)" }
     ].map(x => {
       const skillBonus = (sheet?.skills?.[x.key]) ? calcSkillBonus(sheet, x.key) : 0;
-      return { key: x.key, label: x.label, value: 10 + skillBonus };
+      const extra=safeInt(sheet?.passiveBonuses?.[x.key]?.value ?? sheet?.passiveBonuses?.[x.key],0);
+      return { key: x.key, label: x.label, value: 10 + skillBonus + extra };
     });
 
     // “прочие владения и заклинания” (редактируемый текст)

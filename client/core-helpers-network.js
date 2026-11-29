@@ -133,7 +133,7 @@ function buildInitiativeRollForPlayer(player, overrideMode = null) {
   const r1 = Math.floor(Math.random() * 20) + 1;
   const r2 = Math.floor(Math.random() * 20) + 1;
   const pick = (mode === 'advantage') ? Math.max(r1, r2) : (mode === 'disadvantage') ? Math.min(r1, r2) : r1;
-  const dexMod = getDexMod(p);
+  const dexMod = getInitiativeModifier(p);
   const total = pick + dexMod;
   const modeLabel = mode === 'advantage' ? ' (преимущество)' : mode === 'disadvantage' ? ' (помеха)' : '';
   const kindText = `Инициатива${modeLabel}: d20${dexMod >= 0 ? '+' : ''}${dexMod}`;
@@ -3654,7 +3654,7 @@ async function sendMessage(msg) {
 
           if (choice === "roll") {
             const roll = Math.floor(Math.random() * 20) + 1;
-            const dexMod = getDexMod(p);
+            const dexMod = getInitiativeModifier(p);
             total = roll + dexMod;
             kindText = `Инициатива (в бою): d20${dexMod >= 0 ? "+" : ""}${dexMod}`;
             rolls = [roll];

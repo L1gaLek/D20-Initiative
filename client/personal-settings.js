@@ -251,7 +251,7 @@
     const owner=userId();button.disabled=true;
     try{
       await drain(session);if(owner!==userId())return;
-      const {openWorkshop}=await import('./character-generator/dialog.mjs?v=20261129-hero-1');
+      const {openWorkshop}=await import('./character-generator/dialog.mjs?v=20261129-growth-1');
       if(owner!==userId()||overlay.classList.contains('hidden'))return;
       await openWorkshop({
         canUse:()=>owner===userId()&&!overlay.classList.contains('hidden'),

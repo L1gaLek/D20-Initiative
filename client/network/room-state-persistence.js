@@ -58,6 +58,11 @@ function getDexMod(player) {
   }
 }
 
+function getInitiativeModifier(player) {
+  const extra=Number(player?.sheet?.parsed?.initiativeBonus?.value ?? player?.sheet?.parsed?.initiativeBonus);
+  return getDexMod(player)+(Number.isFinite(extra)?Math.max(-100,Math.min(100,Math.trunc(extra))):0);
+}
+
 function logEventToState(state, text) {
   if (!text) return;
   if (!Array.isArray(state.log)) state.log = [];

@@ -11,6 +11,7 @@ module.exports=async function({pages,requests,characterHarness:store,screenshotD
   await picture('hero-empty-desktop');
   await dialog.locator('[name=race]').selectOption('Эльф');await dialog.locator('[name=subrace]').selectOption('Высший эльф');
   await dialog.locator('[name=gender]').selectOption('female');await dialog.locator('[name=classId]').selectOption('wizard');await dialog.locator('[name=level]').selectOption('5');await dialog.locator('[name=background]').selectOption('sage');
+  await dialog.locator('[name=subclassId]').selectOption('evocation');
   await dialog.locator('[name=name]').fill('<img src=x onerror=alert(1)>');
   await owner.locator('[data-hero-generate]').click();await dialog.locator('.hero-dossier').waitFor();
   assert.equal(await dialog.locator('.hero-dossier img').count(),0,'names are text, never executable markup');
@@ -21,6 +22,7 @@ module.exports=async function({pages,requests,characterHarness:store,screenshotD
   await owner.keyboard.press('Escape');assert.equal(await dialog.count(),0);assert.equal(await owner.locator('.personal-settings').isVisible(),true);assert.equal(createCount(),0);
   await owner.locator('.personal-settings__generate').click();await dialog.waitFor();
   await dialog.locator('[name=race]').selectOption('Человек');await dialog.locator('[name=gender]').selectOption('female');await dialog.locator('[name=classId]').selectOption('cleric');await dialog.locator('[name=level]').selectOption('5');await dialog.locator('[name=name]').fill('Найрис Серебряная Ветвь');
+  await dialog.locator('[name=subclassId]').selectOption('life');
   await owner.locator('[data-hero-generate]').click();await dialog.locator('.hero-dossier').waitFor();
   const expectedHp=Number(await dialog.locator('.hero-dossier__vitals strong').first().innerText()),expectedAc=Number(await dialog.locator('.hero-dossier__vitals strong').nth(1).innerText());
   // A failed save keeps the reviewed card and can be retried without regenerating.

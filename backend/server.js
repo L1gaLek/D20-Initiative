@@ -3656,7 +3656,8 @@ function rollInitiativeForPlayerServer(player) {
   const r1 = Math.floor(Math.random() * 20) + 1;
   const r2 = Math.floor(Math.random() * 20) + 1;
   const kept = mode === 'advantage' ? Math.max(r1, r2) : mode === 'disadvantage' ? Math.min(r1, r2) : r1;
-  return kept + getDexModServer(player);
+  const extra=Number(player?.sheet?.parsed?.initiativeBonus?.value ?? player?.sheet?.parsed?.initiativeBonus);
+  return kept + getDexModServer(player) + (Number.isFinite(extra)?Math.max(-100,Math.min(100,Math.trunc(extra))):0);
 }
 
 function getActiveMapServer(state) {

@@ -173,6 +173,7 @@
               <div class="kv"><div class="k">Класс</div><div class="v"><input type="text" data-sheet-path="info.charClass.value" style="width:180px"></div></div>
               <div class="kv"><div class="k">Архетип класса</div><div class="v"><input type="text" data-sheet-path="info.classArchetype.value" style="width:180px"></div></div>
               <div class="kv"><div class="k">Уровень</div><div class="v"><input type="number" min="1" max="20" data-sheet-path="info.level.value" style="width:90px"></div></div>
+              <div class="kv"><div class="k">Бонус инициативы</div><div class="v"><input type="number" min="-100" max="100" data-sheet-path="initiativeBonus.value" title="Дополнительный бонус к модификатору Ловкости: черты и особенности класса" style="width:90px"></div></div>
             </div>
 
             <div class="profile-col">

@@ -1,5 +1,9 @@
 import {abilities,skills,races,classes,backgrounds,alignments,features} from './catalog.mjs';
+import {resolveClass,applyAdvancements,archetypeTitles,styles,languages as languageOptions} from './progression.mjs';
+import {generateStory} from './story.mjs';
 export {abilities,skills,races,classes,backgrounds,alignments};
+export {generateStory};
+export const getPlan=(options,strict=false)=>generate(options,{planOnly:true,strict});
 export const mod = value => Math.floor((value-10)/2);
 const clone = value => JSON.parse(JSON.stringify(value));
 const field = value => ({value});
@@ -10,17 +14,20 @@ export function seededRandom(seed) {
 }
 const fullSlots = [[],[2],[3],[4,2],[4,3],[4,3,2],[4,3,3],[4,3,3,1],[4,3,3,2],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2,1],[4,3,3,3,2,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1],[4,3,3,3,2,1,1,1,1],[4,3,3,3,3,1,1,1,1],[4,3,3,3,3,2,1,1,1],[4,3,3,3,3,2,2,1,1]];
 const known = {
+  fighter:[0,0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13],
+  rogue:[0,0,0,3,4,4,4,5,6,6,7,8,8,9,10,10,11,11,11,12,13],
   bard:[0,4,5,6,7,8,9,10,11,12,14,15,15,16,18,19,19,20,22,22,22],
   ranger:[0,0,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11],
   sorcerer:[0,2,3,4,5,6,7,8,9,10,11,12,12,13,13,14,14,15,15,15,15],
   warlock:[0,2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15]
 };
 const cantrips={bard:[2,4,3,10,4],cleric:[3,4,4,10,5],druid:[2,4,3,10,4],sorcerer:[4,4,5,10,6],warlock:[2,4,3,10,4],wizard:[3,4,4,10,5]};
-const alwaysPrepared={
-  cleric:[[1,'bless','cure-wounds'],[3,'lesser-restoration','spiritual-weapon'],[5,'beacon-of-hope','revivify'],[7,'death-ward','guardian-of-faith'],[9,'mass-cure-wounds','raise-dead']],
-  paladin:[[3,'protection-from-evil-and-good','sanctuary'],[5,'lesser-restoration','zone-of-truth'],[9,'beacon-of-hope','dispel-magic'],[13,'freedom-of-movement','guardian-of-faith'],[17,'commune','flame-strike']],
-  druid:[[3,'barkskin','spider-climb'],[5,'call-lightning','plant-growth'],[7,'divination','freedom-of-movement'],[9,'commune-with-nature','tree-stride']]
-};
+export function spellSlots(cls,level){
+  if(!cls.caster)return [];
+  if(cls.caster==='pact')return Array.from({length:Math.min(5,Math.ceil(level/2))},(_,i)=>i===Math.min(5,Math.ceil(level/2))-1?(level>=17?4:level>=11?3:level>=2?2:1):0);
+  return fullSlots[cls.caster==='half'?(level>=2?Math.ceil(level/2):0):cls.caster==='third'?(level>=3?Math.ceil(level/3):0):level];
+}
+const knownCount=(cls,level)=>(known[cls.id]?.[level]||0)-(cls.id==='bard'?((level>=10?2:0)+(level>=14?2:0)+(level>=18?2:0)):0);
 const names={
   male:['Арвел','Тарен','Дарион','Эйрин','Бранн','Корвин','Леор','Рован','Сайлас','Мирен','Кай','Фарен','Норрен','Дагор','Илан','Варден'],
   female:['Элиана','Мира','Тайра','Лиора','Найрис','Веста','Селин','Арина','Эйла','Киара','Риана','Фрейя','Талия','Илви','Лета','Нивель']
@@ -33,16 +40,6 @@ export function generateName(gender, raceName, random=Math.random) {
   if(['Дварф','Гном','Голиаф'].includes(raceName))first=pick(gender==='female'?['Дагна','Бринна','Хельви','Торви','Рунна']:['Дорен','Брагин','Торвин','Гримар','Фаррик']);
   if(['Гоблин','Багбир','Кобольд','Орк','Полуорк','Хобгоблин'].includes(raceName))first=pick(gender==='female'?['Зарра','Гриса','Рукка','Вешка','Орра']:['Граш','Рук','Зарек','Варг','Креш']);
   return `${first} ${pick(surnames)}`.slice(0,35);
-}
-export function generateStory({race,background,gender,name,tone='adventure'},random=Math.random) {
-  const pick=items=>items[Math.floor(random()*items.length)];
-  const traits=pick(['Сперва замечаю детали, затем говорю.','Даже в споре стараюсь услышать чужую историю.','Трудный путь для меня интереснее надёжного обещания.','Прячу тревогу за шутками и дорожными байками.','Помню добро и не оставляю товарищей без помощи.','За каждым правилом ищу того, кому оно помогает.']);
-  const ideals=pick(['Свобода. Каждый вправе выбрать собственную дорогу.','Знание. Любая тайна заслуживает честного вопроса.','Верность. Данное слово должно чего-то стоить.','Равновесие. Сила нужна, чтобы мир не сломался.','Мастерство. Сделать своё дело хорошо — уже поступок.']);
-  const flaws=pick(['Слишком долго держусь за однажды принятое решение.','Мне трудно признаться, что нужна помощь.','Любопытство часто оказывается сильнее осторожности.','Не могу спокойно пройти мимо опасной тайны.','Стараюсь всё контролировать, даже когда это мешает другим.']);
-  const token=pick(['потёртая медная монета','обломок старой печати','лента с вышитым знаком','письмо без подписи','ключ, который пока ничего не открывает','камень с неизвестной руной']);
-  const leave=gender==='female'?'оставила':'оставил';
-  const mood=tone==='dark'?'На дороге остаются следы чужого преступления, а каждое новое имя ведёт к старому долгу.':tone==='warm'?'Хочется однажды вернуться домой с историями, которыми можно согреть друзей у очага.':'Впереди новые земли, необычные спутники и шанс совершить поступок, о котором будут рассказывать у общего стола.';
-  return {traits,ideals,flaws,bonds:`С моим прошлым навсегда связаны: ${background.bond}.`,allies:'Дорожный знакомый, который однажды помог без просьбы об оплате.',backstory:`Мои корни — мир ${race.theme}. Моя предыстория — «${background.name}». Этот опыт научил меня тому, чего не рассказывают в книгах. Я ${leave} привычную жизнь; теперь моя цель — ${background.hook}. В вещах со мной всегда ${token}. ${mood}`,hook:background.hook,keepsake:token};
 }
 function choose(list,value,random,label) {
   if(!value||value==='random')return list[Math.floor(random()*list.length)];
@@ -64,21 +61,23 @@ function findItem(tabs,name) {
 export function generate(options={},assets={}) {
   const seed=String(options.seed||globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`).slice(0,100);
   const random=seededRandom(seed),pick=list=>list[Math.floor(random()*list.length)],integer=(lo,hi)=>lo+Math.floor(random()*(hi-lo+1));
-  const race=choose(races,options.race,random,'раса'),cls=choose(classes,options.classId,random,'класс'),background=choose(backgrounds,options.background,random,'предыстория');
+  const race=choose(races,options.race,random,'раса'),baseClass=choose(classes,options.classId,random,'класс'),background=choose(backgrounds,options.background,random,'предыстория');
   const level=options.level===undefined?1:Number(options.level);
   if(!Number.isInteger(level)||level<1||level>20)throw new Error('Уровень должен быть от 1 до 20');
+  const cls=resolveClass(baseClass,level,options,seededRandom(seed+'|archetype'));
   const gender=options.gender==='random'||!options.gender?pick(['male','female']):options.gender;
   if(!['male','female'].includes(gender))throw new Error('Выберите пол персонажа');
   if(options.stats&&!['standard','pointbuy','rolled'].includes(options.stats))throw new Error('Неизвестный способ характеристик');
   if(options.hp&&!['average','rolled'].includes(options.hp))throw new Error('Неизвестный способ хитов');
   if(options.bonuses&&!['classic','flexible'].includes(options.bonuses))throw new Error('Неизвестный способ бонусов расы');
   const subrace=race.subraces?.length?choose(race.subraces,options.subrace,random,'разновидность расы'):null;
-  const name=String(options.name||'').trim().slice(0,35)||generateName(gender,race.name,random);
+  const name=String(options.name||'').trim().slice(0,35)||generateName(gender,race.name,seededRandom(seed+'|name'));
   const alignment=options.alignment&&options.alignment!=='random'?options.alignment:pick(alignments.slice(0,6));
   if(!alignments.includes(alignment))throw new Error('Неизвестное мировоззрение');
   const review=[],sheet=assets.makeSheet?assets.makeSheet(name):{};
   sheet.name=field(name);sheet.info={charClass:field(cls.name),classArchetype:field(level>=cls.subclassAt?cls.subclass:''),level:field(level),race:field(race.name),raceArchetype:field(subrace?.name||''),background:field(background.name),alignment:field(alignment),languagesLearned:[]};
-  const base=options.stats==='rolled'?Array.from({length:6},()=>[integer(1,6),integer(1,6),integer(1,6),integer(1,6)].sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)):options.stats==='pointbuy'?pick([[15,15,14,10,8,8],[15,14,14,10,10,8],[14,14,14,12,10,8]]):[15,14,13,12,10,8];
+  const abilityRandom=seededRandom(seed+'|abilities'),rollD6=()=>1+Math.floor(abilityRandom()*6);
+  const base=options.stats==='rolled'?Array.from({length:6},()=>[rollD6(),rollD6(),rollD6(),rollD6()].sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)):options.stats==='pointbuy'?[[15,15,14,10,8,8],[15,14,14,10,10,8],[14,14,14,12,10,8]][Math.floor(abilityRandom()*3)]:[15,14,13,12,10,8];
   base.sort((a,b)=>b-a);
   const scores=Object.fromEntries(cls.priority.map((key,index)=>[key,base[index]])),bonus=Object.fromEntries(Object.keys(abilities).map(key=>[key,0]));
   if(options.bonuses==='flexible'||!race.core){bonus[cls.priority[0]]=2;bonus[cls.priority[1]]=1;}
@@ -88,28 +87,32 @@ export function generate(options={},assets={}) {
     for(const key of cls.priority.filter(key=>!bonus[key]).slice(0,race.flex||0))bonus[key]++;
   }
   for(const key of Object.keys(scores))scores[key]=Math.min(20,scores[key]+bonus[key]);
-  const improvements=[];
-  for(const at of cls.asi.filter(at=>at<=level)) {
-    const changes=[];
-    for(let point=0;point<2;point++){const key=cls.priority.find(key=>scores[key]<20);if(key){scores[key]++;changes.push(abilities[key]);}}
-    improvements.push(`Уровень ${at}: ${changes.length?changes.join(', '):'все характеристики достигли 20'}`);
-  }
+  const progression=applyAdvancements(scores,cls,race,subrace,{...options,level,backgroundSkills:background.skills},assets.strict!==false);
+  Object.assign(scores,progression.scores);const effects=progression.effects;
+  const improvements=progression.steps.map(step=>`Уровень ${step.level}: ${step.summary}`);
   if(cls.id==='barbarian'&&level===20){scores.str=Math.min(24,scores.str+4);scores.con=Math.min(24,scores.con+4);}
+  if(assets.planOnly)return {seed,cls,race,subrace,background,gender,level,scores,base,bonus,progression};
   const proficiency=2+Math.floor((level-1)/4);sheet.proficiency=proficiency;sheet.proficiencyCustom=0;
-  sheet.stats=Object.fromEntries(Object.entries(abilities).map(([key,label])=>[key,{label,score:scores[key],modifier:mod(scores[key]),check:0,checkBonus:cls.id==='bard'&&level>=2?Math.floor(proficiency/2):0}]));
-  sheet.saves=Object.fromEntries(Object.keys(abilities).map(key=>[key,{isProf:cls.saves.includes(key)||(cls.id==='monk'&&level>=14)||(cls.id==='rogue'&&level>=15&&key==='wis'),bonus:0}]));
-  const trained=new Set([...background.skills,...race.skills||[]]);
+  const athleteBonus=cls.id==='fighter'&&cls.archetype?.id==='champion'&&level>=7?Math.ceil(proficiency/2):0;
+  sheet.stats=Object.fromEntries(Object.entries(abilities).map(([key,label])=>[key,{label,score:scores[key],modifier:mod(scores[key]),check:0,checkBonus:cls.id==='bard'&&level>=2?Math.floor(proficiency/2):['str','dex','con'].includes(key)?athleteBonus:0}]));
+  sheet.saves=Object.fromEntries(Object.keys(abilities).map(key=>[key,{isProf:cls.saves.includes(key)||effects.saves.includes(key)||(cls.id==='monk'&&level>=14)||(cls.id==='rogue'&&level>=15&&key==='wis')||(cls.archetype?.id==='transmutation'&&cls.subclassChoices.stone==='constitution'&&key==='con'),bonus:0}]));
+  sheet.initiativeBonus=field(effects.initiative+(cls.id==='bard'&&level>=2?Math.floor(proficiency/2):athleteBonus));
+  sheet.passiveBonuses={perception:effects.passive,investigation:effects.passive};
+  const knowledge=cls.archetype?.id==='knowledge'?[cls.subclassChoices.knowledge1,cls.subclassChoices.knowledge2]:[];
+  const natureSkill=cls.archetype?.id==='nature'?[cls.subclassChoices.natureSkill]:[];
+  const trained=new Set([...background.skills,...race.skills||[],...effects.skills,...knowledge,...natureSkill]);
   // Overlapping race/background training grants a replacement proficiency.
-  const overlaps=background.skills.length+(race.skills||[]).length-trained.size;
+  const overlaps=background.skills.length+(race.skills||[]).length+effects.skills.length+knowledge.length+natureSkill.length-trained.size;
   for(const key of shuffle(Object.keys(skills).filter(key=>!trained.has(key)),random).slice(0,overlaps))trained.add(key);
   for(const key of shuffle(cls.skills.filter(key=>!trained.has(key)),random).slice(0,cls.skillCount))trained.add(key);
-  for(const key of shuffle(Object.keys(skills).filter(key=>!trained.has(key)),random).slice(0,(race.extraSkills||0)+(cls.id==='bard'&&level>=3?3:0)))trained.add(key);
-  const expert=shuffle([...trained],random).slice(0,cls.id==='rogue'?(level>=6?4:2):cls.id==='bard'&&level>=3?(level>=10?4:2):0);
-  sheet.skills=Object.fromEntries(Object.entries(skills).map(([key,[label,baseStat]])=>[key,{label,baseStat,isProf:expert.includes(key)?2:trained.has(key)?1:0,boostLevel:expert.includes(key)?2:trained.has(key)?1:0,bonus:cls.id==='bard'&&level>=2&&!trained.has(key)?Math.floor(proficiency/2):0}]));
-  let hp=0;const hitRolls=[];
-  for(let i=0;i<level;i++){const roll=i===0?cls.die:options.hp==='rolled'?integer(1,cls.die):cls.die/2+1;hitRolls.push(roll);hp+=Math.max(1,roll+mod(scores.con));}
-  hp+=level*((subrace?.hpPerLevel||0)+(cls.id==='sorcerer'?1:0));
-  let speed=subrace?.speed||race.speed;if(cls.id==='barbarian'&&level>=5)speed+=10;
+  for(const key of shuffle(Object.keys(skills).filter(key=>!trained.has(key)),random).slice(0,(race.extraSkills||0)+(cls.archetype?.id==='lore'?3:0)))trained.add(key);
+  const expert=[...knowledge,...shuffle([...trained],random).slice(0,cls.id==='rogue'?(level>=6?4:2):cls.id==='bard'&&level>=3?(level>=10?4:2):0)];
+  sheet.skills=Object.fromEntries(Object.entries(skills).map(([key,[label,baseStat]])=>[key,{label,baseStat,isProf:expert.includes(key)?2:trained.has(key)?1:0,boostLevel:expert.includes(key)?2:trained.has(key)?1:0,bonus:!trained.has(key)?cls.id==='bard'&&level>=2?Math.floor(proficiency/2):['str','dex','con'].includes(baseStat)?athleteBonus:0:0}]));
+  let hp=0;const hitRolls=[],hpRandom=seededRandom(seed+'|hp');
+  for(let i=0;i<level;i++){const roll=i===0?cls.die:options.hp==='rolled'?1+Math.floor(hpRandom()*cls.die):cls.die/2+1;hitRolls.push(roll);hp+=Math.max(1,roll+mod(scores.con));}
+  hp+=level*((subrace?.hpPerLevel||0)+(cls.archetype?.id==='draconic'?1:0)+effects.hp);
+  let speed=(subrace?.speed||race.speed)+effects.speed;if(cls.id==='barbarian'&&level>=5)speed+=10;
+  if(cls.archetype?.id==='transmutation'&&cls.subclassChoices.stone==='speed')speed+=10;
   if(cls.id==='monk'&&level>=2)speed+=10+(level>=6?5:0)+(level>=10?5:0)+(level>=14?5:0)+(level>=18?5:0);
   sheet.vitality={'hp-max':field(hp),'hp-current':field(hp),'hp-temp':field(0),'hit-die-sides':field(cls.die),'hit-dice-max':field(level),'hit-dice-total':field(level),ac:field(10+mod(scores.dex)),speed:field(speed),deathSaves:{success:0,fail:0,stabilized:false,lastRoll:null,lastOutcome:''}};
   sheet.inspiration=0;sheet.exhaustion=0;sheet.conditions='';sheet.conditionsList=[];
@@ -131,7 +134,8 @@ export function generate(options={},assets={}) {
       const ranged=/bow|crossbow|sling|dart/i.test(item.name_en||''),finesse=/Finesse|Фехтовальн/i.test(props);
       const ability=ranged||finesse&&scores.dex>scores.str?'dex':cls.id==='monk'&&scores.dex>scores.str?'dex':'str';
       const martialDie=cls.id==='monk'&&!ranged?(level>=17?10:level>=11?8:level>=5?6:4):0;
-      sheet.weaponsList.push({name:item.name_ru,ability,prof:true,extraAtk:cls.id==='ranger'&&level>=2&&ranged?2:0,dmgNum:Number(dice?.[1]||1),dmgDice:'к'+Math.max(Number(dice?.[2]||6),martialDie),dmgType:String(w.damage_type||''),desc:props.trim(),collapsed:true,invId:item.id,damageModifiers:[]});
+      const duel=cls.styles.includes('dueling')&&!ranged&&!/two.handed|двуруч/i.test(props);
+      sheet.weaponsList.push({name:item.name_ru,ability,prof:true,extraAtk:cls.styles.includes('archery')&&ranged?2:0,dmgNum:Number(dice?.[1]||1),dmgDice:'к'+Math.max(Number(dice?.[2]||6),martialDie),dmgType:String(w.damage_type||''),desc:props.trim(),collapsed:true,invId:item.id,damageModifiers:duel?[{type:'flat',value:2,description:'Боевой стиль «Дуэлянт» (одноручное оружие; щит допускается)'}]:[]});
       if(!sheet.appearance.slots.right)sheet.appearance.slots.right=item.id;
       const ammo=/crossbow/i.test(item.name_en)?'Crossbow bolts':/bow/i.test(item.name_en)?'Arrows':null;
       if(ammo&&!sheet.inventory.adventuring_gear.some(i=>normalized(i.name_en)===normalized(ammo+' (20)')))addItem(ammo,1);
@@ -151,11 +155,11 @@ export function generate(options={},assets={}) {
   }
   if(race.naturalAc){sheet.appearance.slots.armor='';delete sheet.appearance.armorRules;}
   const armor=sheet.appearance.armorRules;
-  if(armor&&(cls.id==='fighter'||cls.id==='paladin'&&level>=2))armor.base+=1;
+  if(armor&&cls.styles.includes('defense'))armor.base+=1;
   let ac=race.naturalAc||10+mod(scores.dex);
   if(cls.id==='barbarian')ac=Math.max(ac,10+mod(scores.dex)+mod(scores.con));
   if(cls.id==='monk')ac=Math.max(ac,10+mod(scores.dex)+mod(scores.wis));
-  if(cls.id==='sorcerer')ac=Math.max(ac,13+mod(scores.dex));
+  if(cls.archetype?.id==='draconic')ac=Math.max(ac,13+mod(scores.dex));
   if(armor){const value=armor.base+(armor.modStat==='dex'?Math.min(mod(scores.dex),armor.max===''?Infinity:armor.max):0);ac=Math.max(ac,value);}
   if(race.name==='Кованый'){ac++;if(armor)armor.base++;}
   if(sheet.appearance.slots.shield)ac+=2;
@@ -163,12 +167,14 @@ export function generate(options={},assets={}) {
   if(sheet.appearance.slots.shield&&!armor)Object.assign(sheet.appearance.shieldRules,{_applied:true,_baseAc:ac-2,_appliedSrc:sheet.appearance.slots.shield,_appliedBonus:2});
   if(armor?.modStat==='-'&&scores.str<13&&race.name!=='Дварф')sheet.vitality.speed.value=Math.max(0,speed-10);
   sheet.coins=Object.fromEntries(['cp','sp','ep','gp','pp'].map(key=>[key,field(key==='gp'?background.gold:0)]));sheet.coinsView={denom:'gp'};
-  const languages=[...race.languages];if(race.name==='Человек'||race.name==='Полуэльф')languages.push(pick(['Эльфийский','Дварфский','Драконий','Гномий']));
+  const languages=[...race.languages,...effects.languages];if(race.name==='Человек'||race.name==='Полуэльф')languages.push(pick(['Эльфийский','Дварфский','Драконий','Гномий'].filter(name=>!languages.includes(name))));
   if(cls.id==='druid')languages.push('Друидический');if(cls.id==='rogue')languages.push('Воровской жаргон');if(cls.id==='ranger')languages.push('Гоблинский','Орочий');
-  const extraLanguages=background.id==='sage'||background.id==='acolyte'?2:['artisan','hermit','noble','outlander'].includes(background.id)?1:0;
-  for(const language of shuffle(['Эльфийский','Дварфский','Драконий','Гномий','Небесный','Инфернальный','Первичный','Сильван'].filter(x=>!languages.includes(x)),random).slice(0,extraLanguages))languages.push(language);
+  if(cls.archetype?.id==='draconic')languages.push('Драконий');
+  const extraLanguages=(background.id==='sage'||background.id==='acolyte'?2:['artisan','hermit','noble','outlander'].includes(background.id)?1:0)+(cls.archetype?.id==='knowledge'?2:0)+(race.name==='Эльф'&&subrace?.name==='Высший эльф'?1:0);
+  for(const language of shuffle(languageOptions.filter(x=>!languages.includes(x)),random).slice(0,extraLanguages))languages.push(language);
   sheet.info.languagesLearned=[...new Set(languages)].map((name,index)=>({id:`hero-lang-${index}`,name,typical:'',script:''}));
-  sheet.text={profPlain:field(`${cls.proficiencies}\nПредыстория: ${background.tools}.`),inventoryItems:field('Походный комплект, подобранный мастерской; на высоких уровнях дополнительное имущество можно добавить в инвентаре.'),inventoryTreasures:field('')};
+  const armorNames={light:'лёгкие доспехи',medium:'средние доспехи',heavy:'тяжёлые доспехи',shield:'щиты'};
+  sheet.text={profPlain:field(`${cls.proficiencies}\nПредыстория: ${background.tools}.${effects.armor.length?'\nВладения от черт: '+[...new Set(effects.armor)].map(t=>armorNames[t]).join(', ')+'.':''}${cls.archetype?.tools?'\n'+cls.archetype.tools.join(', '):''}`),inventoryItems:field('Походный комплект, подобранный мастерской; на высоких уровнях дополнительное имущество можно добавить в инвентаре.'),inventoryTreasures:field('')};
   sheet.spells={};sheet.spellsInfo={base:{code:cls.casting||''},save:{customModifier:''},mod:{customModifier:''}};
   const chosenSpells=[],book=[],spellNote=[];
   function saveSpell(spell,castLevel=spell.level){
@@ -180,24 +186,38 @@ export function generate(options={},assets={}) {
   }
   if(cls.caster){
     const all=assets.spells?.spells;if(!all?.length)throw new Error('Не загружена база заклинаний');
-    const slots=cls.caster==='pact'?Array.from({length:Math.min(5,Math.ceil(level/2))},(_,i)=>i===Math.min(5,Math.ceil(level/2))-1?(level>=17?4:level>=11?3:level>=2?2:1):0):fullSlots[cls.caster==='half'?(level>=2?Math.ceil(level/2):0):level];
+    const slots=spellSlots(cls,level);
     slots.forEach((count,index)=>sheet.spells['slots-'+(index+1)]={value:count,filled:0});
     const max=slots.length;
-    const pool=all.filter(spell=>spell.classes?.includes(cls.name));
-    const c=cantrips[cls.id],cantripCount=c?(level>=c[3]?c[4]:level>=c[1]?c[2]:c[0]):0;
-    const candidates=shuffle(pool.filter(spell=>spell.level===0),random);
+    const pool=all.filter(spell=>spell.classes?.includes(cls.spellClass||cls.name)||cls.archetype?.expanded?.includes(spell.id));
+    if(cls.archetype?.expanded)spellNote.push('Расширенный список покровителя участвует в выборе известных заклинаний; он не даёт все эти заклинания автоматически.');
+    const c=cantrips[cls.id],cantripCount=cls.caster==='third'?(cls.id==='rogue'?3:2)+(level>=10?1:0):c?(level>=c[3]?c[4]:level>=c[1]?c[2]:c[0]):0;
+    const candidates=shuffle(pool.filter(spell=>spell.level===0&&spell.id!==cls.archetype?.bonusCantrip),random);
     if(cls.id==='warlock'){const blast=candidates.findIndex(s=>s.id==='eldritch-blast');if(blast>=0)candidates.unshift(...candidates.splice(blast,1));}
-    candidates.slice(0,cantripCount+(cls.id==='druid'&&level>=2?1:0)).forEach(s=>saveSpell(s));
-    const autoIds=(alwaysPrepared[cls.id]||[]).filter(([at])=>level>=at).flatMap(([, ...ids])=>ids);
+    if(cls.archetype?.id==='arcane-trickster'){const hand=candidates.findIndex(s=>s.id==='mage-hand');if(hand>=0)candidates.unshift(...candidates.splice(hand,1));}
+    candidates.slice(0,cantripCount+(cls.archetype?.id==='land'?1:0)).forEach(s=>saveSpell(s));
+    const autoIds=(cls.prepared||[]).filter(([at])=>level>=at).flatMap(([, ...ids])=>ids);
     const available=shuffle(pool.filter(spell=>spell.level>0&&spell.level<=max&&!autoIds.includes(spell.id)),random);
     let count=max?known[cls.id]?.[level]??Math.max(1,(cls.id==='paladin'?Math.floor(level/2):level)+mod(scores[cls.casting])):0;
-    if(cls.id==='bard')count-=(level>=10?2:0)+(level>=14?2:0)+(level>=18?2:0);
+    if(known[cls.id]){
+      count=knownCount(cls,level);const learned=[];
+      for(let at=1;at<=level;at++){
+        const limit=spellSlots(cls,at).length,target=knownCount(cls,at);
+        while(learned.length<target){
+          const free=cls.caster!=='third'||at===3&&learned.length===0||[8,14,20].includes(at);
+          const candidates=shuffle(pool.filter(s=>s.level>0&&s.level<=limit&&!learned.some(x=>x.id===s.id)&&(free||cls.schools?.includes(s.school_ru))),random);
+          if(!candidates.length)break;learned.push(candidates[0]);
+        }
+      }
+      available.splice(0,available.length,...learned);
+    }
     if(cls.id==='wizard'){
       // Build a book by the levels at which its spells could actually be learned.
       for(let at=1;at<=level;at++){
         const capacity=at===1?6:2,limit=Math.ceil(at/2);
         for(const s of shuffle(pool.filter(s=>s.level>0&&s.level<=limit&&!book.some(b=>b.id===s.id)),random).slice(0,capacity))book.push(s);
       }
+      for(const [at,id]of cls.archetype?.id==='necromancy'?[[6,'animate-dead']]:cls.archetype?.id==='transmutation'?[[10,'polymorph']]:[]){if(level>=at&&!book.some(s=>s.id===id)){const spell=all.find(s=>s.id===id);if(spell)book.push(spell);}}
       available.splice(0,available.length,...shuffle(book,random));
     }
     // Ensure the prepared/known selection uses each available spell level, then fill.
@@ -205,15 +225,20 @@ export function generate(options={},assets={}) {
     for(let tier=1;tier<=max&&selected.length<count;tier++){const s=available.find(s=>s.level===tier);if(s)selected.push(s);}
     for(const s of available){if(selected.length>=count)break;if(!selected.includes(s))selected.push(s);}
     selected.forEach(s=>saveSpell(s));
-    for(const id of autoIds){const s=all.find(s=>s.id===id);if(s)saveSpell(s);else review.push('Дополните заклинание архетипа: '+id);}
+    for(const id of autoIds){const s=all.find(s=>s.id===id);if(s)saveSpell(s);else review.push('Нет в локальной базе: '+id+' — добавьте заклинание архетипа в листе.');}
     if(autoIds.length)spellNote.push('Заклинания архетипа всегда подготовлены и не входят в обычный лимит подготовки.');
     if(selected.length<count)review.push('В локальной базе недостаточно заклинаний для полного списка; дополните его в листе.');
     spellNote.push(cls.caster==='pact'?'Ячейки договора восстанавливаются после короткого отдыха.':`В листе подобраны ${known[cls.id]?'известные':'подготовленные'} заклинания. Ячейки восстанавливаются после долгого отдыха.`);
     if(cls.id==='warlock'&&level>=11){
       for(const [tier,at] of [[6,11],[7,13],[8,15],[9,17]])if(level>=at){const s=pick(pool.filter(s=>s.level===tier));if(s){saveSpell(s);spellNote.push(`Арканум ${tier} уровня: ${s.name_ru} — 1 раз до долгого отдыха, без ячейки.`);}}
     }
-    if(cls.id==='warlock'&&level>=3){const familiar=all.find(s=>s.id==='find-familiar');if(familiar){saveSpell(familiar);spellNote.push('Поиск фамильяра: дар договора, ритуал; не входит в лимит известных заклинаний.');}}
+    if(cls.id==='warlock'&&level>=3&&cls.subclassChoices.pact==='chain'){const familiar=all.find(s=>s.id==='find-familiar');if(familiar){saveSpell(familiar);spellNote.push('Поиск фамильяра: дар договора, ритуал; не входит в лимит известных заклинаний.');}}
+    if(cls.id==='warlock'&&level>=3&&cls.subclassChoices.pact==='tome'){shuffle(all.filter(s=>s.level===0&&!chosenSpells.some(x=>x.id===s.id)),random).slice(0,3).forEach(s=>saveSpell(s));spellNote.push('Три дополнительных заговора Книги Теней используют Харизму.');}
     if(cls.id==='wizard')spellNote.push('Книга: '+book.map(s=>s.name_ru).join('; ')+'.');
+  }
+  if(cls.archetype?.bonusCantrip){const spell=assets.spells?.spells?.find(s=>s.id===cls.archetype.bonusCantrip);if(spell){saveSpell(spell);if(!cls.casting)sheet.spellsInfo.base.code='wis';}}
+  if(cls.archetype?.id==='nature'){
+    const spell=pick(assets.spells.spells.filter(s=>s.level===0&&s.classes?.includes('Друид')&&!chosenSpells.some(x=>x.id===s.id)));if(spell)saveSpell(spell);
   }
   if(race.name==='Эльф'&&subrace?.name==='Высший эльф'){
     const list=assets.spells?.spells?.filter(s=>s.level===0&&s.classes?.includes('Волшебник')&&!chosenSpells.some(x=>x.id===s.id))||[];
@@ -225,27 +250,44 @@ export function generate(options={},assets={}) {
     if(spell){saveSpell(spell);spellNote.push(`Расовый заговор: ${spell.name_ru}, характеристика — ${abilities[racialCantrip[1]]}.`);if(!cls.casting)sheet.spellsInfo.base.code=racialCantrip[1];}
   }
   if(race.name==='Тифлинг'||race.name==='Эльф'&&subrace?.name==='Дроу')review.push('Расовые заклинания с отдельными применениями указаны в умениях; при использовании применяйте Харизму.');
-  if(cls.id==='bard'&&level>=6)review.push(`Выберите ${(level>=6?2:0)+(level>=10?2:0)+(level>=14?2:0)+(level>=18?2:0)} заклинания других классов для «Тайн магии». Они не заняты подбором списка барда.`);
+  const secrets=cls.id==='bard'?((cls.archetype?.id==='lore'&&level>=6?2:0)+(level>=10?2:0)+(level>=14?2:0)+(level>=18?2:0)):0;
+  if(secrets)review.push(`Выберите ${secrets} заклинания других классов для «Тайн магии». Они не заняты подбором списка барда.`);
   if(cls.id==='warlock'&&level>=5)review.push('Выберите дополнительные таинственные воззвания по уровню.');
-  if(cls.id==='sorcerer'&&level>=10)review.push('Выберите дополнительные варианты метамагии по уровню.');
   if(cls.id==='wizard'&&level>=18)review.push('Выберите заклинания для Мастерства заклинаний и Фирменных заклинаний.');
   if(!race.core)review.unshift(race.homebrew?'Авторская раса кампании: задайте с мастером расовые умения; мастерская заполнила базовый профиль.':'Дополнительная раса: профиль кампании (+2/+1). Расовые умения даны кратко; ограничения и число применений уточните по вашему сборнику.');
+  review.push(...cls.archetype?.review||[]);
   review.push('Снаряжение — рекомендованный немагический комплект; индивидуальные классовые выборы можно изменить в листе.');
-  const story=generateStory({race,background,gender,name,tone:options.tone},random);
+  const story=generateStory({race,background,gender,name,classId:cls.id,subclass:cls.subclass,level,alignment,tone:options.tone,setting:options.setting,adaptation:options.adaptation},seededRandom(seed+'|story'));
   sheet.personality=Object.fromEntries(['backstory','allies','traits','ideals','bonds','flaws'].map(key=>[key,field(story[key])]));
   const raceTraits=[...race.traits||[],...subrace?.traits||[]];if(subrace?.resistance)raceTraits.push('Сопротивление урону: '+subrace.resistance+'.');
   if(race.name==='Драконорожденный')raceTraits.push(`Дыхание: ${level>=16?5:level>=11?4:level>=6?3:2}к6; Сл спасброска ${8+proficiency+mod(scores.con)}. Тип урона: ${subrace.resistance}. Форма области определяется драконом-предком.`);
-  const entries=(features[cls.id]||[]).filter(([at])=>at<=level).map(([at,title,text])=>{
+  const entries=(features[cls.id]||[]).filter(([at,title])=>at<=level&&!archetypeTitles[cls.id]?.includes(title)&&!title.startsWith('Боевой стиль')).map(([at,title,text])=>{
     if(cls.id==='barbarian'&&title==='Ярость')text=text.replace('2 раза',`${level===20?'Неограниченно':level>=17?6:level>=12?5:level>=6?4:level>=3?3:2} раза`).replace('+2 к урону',`+${level>=16?4:level>=9?3:2} к урону`);
+    if(cls.id==='cleric'&&title==='Божественный канал')text='Изгнание нежити и способности выбранного домена. Одно применение до короткого/долгого отдыха; два с 6 уровня, три с 18.';
+    if(cls.archetype?.id==='moon'&&title==='Дикий облик')text='Два применения до короткого/долгого отдыха. Формы: ПО до 1, с 6 уровня до уровня друида / 3 вниз. Плавание с 4 уровня, полёт с 8. Превращение бонусным действием.';
+    if(cls.id==='warlock'&&title==='Дар договора: цепь'){const rule=cls.archetype.choices.find(x=>x.key==='pact'),item=rule.items.find(x=>x[0]===cls.subclassChoices.pact);title='Дар договора: '+item[1];text=item[2];}
+    if(cls.id==='sorcerer'&&title==='Метамагия')text=Object.entries(cls.subclassChoices).filter(([key])=>key.startsWith('meta')).map(([key,id])=>{const rule=cls.archetype.choices.find(x=>x.key===key),item=rule.items.find(x=>x[0]===id);return item[1]+': '+item[2];}).join('\n');
     return {id:`hero-feature-${cls.id}-${at}-${title}`,title,text,collapsed:true};
   });
-  if(improvements.length)entries.push({title:'Повышение характеристик',text:improvements.join('\n')+'\nУже включено в значения характеристик.',collapsed:true});
+  for(const [at,title,text]of cls.archetype?.rows||[])if(at<=level)entries.push({title,text,collapsed:true});
+  if(cls.archetype&&cls.id==='wizard')entries.push({title:'Мастерство школы',text:'Копирование заклинаний выбранной школы требует вдвое меньше времени и денег.',collapsed:true});
+  for(const rule of cls.archetype?.choices||[])if(level>=rule.at){const item=rule.items.find(x=>x[0]===cls.subclassChoices[rule.key]);entries.push({title:rule.name+': '+item[1],text:item[2]||'Выбор сохранён в профиле персонажа.',collapsed:true});}
+  for(const id of cls.styles)entries.push({title:'Боевой стиль: '+styles[id][0],text:styles[id][1]+(id==='defense'||id==='archery'||id==='dueling'?' Постоянный бонус для текущей экипировки учтён.':''),collapsed:true});
+  if(improvements.length)entries.push({title:'Развитие по уровням',text:improvements.join('\n')+'\nПостоянные числовые бонусы уже учтены.',collapsed:true});
+  for(const step of progression.steps)if(step.feat)entries.push({title:`Черта · ${step.feat.name} (ур. ${step.level})`,text:step.feat.text+'\n'+step.summary+'\nПостоянные бонусы учтены; ситуативные эффекты применяются при выполнении условий.',collapsed:true});
   if(raceTraits.length)entries.push({title:'Расовые особенности · '+race.name,text:raceTraits.join('\n'),collapsed:true});
   entries.push({title:'Бонусы расы',text:(options.bonuses==='flexible'||!race.core?'Гибкое распределение +2/+1. ':'Расовые бонусы 2014. ')+Object.entries(bonus).filter(([,v])=>v).map(([k,v])=>`${abilities[k]} +${v}`).join(', ')+'. Уже учтено.',collapsed:true});
   sheet.combat={skillsAbilities:field(''),abilitiesEntries:entries};
+  if(progression.feats.includes('lucky'))sheet.combat.powersDefs=[{id:'feat-lucky',name:'Очки удачи',desc:'Везунчик: общий запас 3 очка до долгого отдыха.',slotsMax:3,slotsState:[false,false,false],recharge:'long'}];
+  if(cls.archetype?.id==='battle-master'){
+    const count=4+(level>=7?1:0)+(level>=15?1:0);sheet.combat.powersDefs||=[];
+    sheet.combat.powersDefs.push({id:'battle-superiority',name:'Кости превосходства',desc:`Кость к${level>=18?12:level>=10?10:8}; Сл приёмов ${8+proficiency+Math.max(mod(scores.str),mod(scores.dex))}.`,slotsMax:count,slotsState:Array(count).fill(false),recharge:'short'});
+  }
+  sheet.hitDieMinimum=progression.feats.includes('durable');
   const age=integer(...race.age),height=integer(...race.height),weight=Math.round((height-80)*pick([.7,.8,.9]));
   const bodySize=(level>=5&&race.sizeAt5||race.size)==='Маленький'?'Маленькое':'Средние';
   sheet.notes={details:Object.fromEntries(Object.entries({gender,age:String(age),height:height+' см',weight:weight+' кг',bodySize,eyes:pick(['серые','карие','зелёные','янтарные','голубые']),skin:race.core?pick(['светлая','смуглая','оливковая']):'по образу расы',hair:pick(['тёмные','каштановые','русые','светлые'])}).map(([k,v])=>[k,field(v)])),entries:[{title:'Досье мастерской',text:`Код карточки: ${seed}\nХарактеристики: ${options.stats||'standard'}; хиты: ${hitRolls.join(' + ')} + Телосложение на каждом уровне.\n${spellNote.join('\n')}\n\nПеред приключением:\n${review.map(x=>'• '+x).join('\n')}`,collapsed:false}]};
-  sheet.generator={version:1,seed,rules:'5e-2014',classId:cls.id,abilityBase:base,abilityBonuses:bonus,hitRolls,review};
-  return {name,seed,sheet,race:race.name,subrace:subrace?.name||'',className:cls.name,classId:cls.id,level,gender,background:background.name,alignment,story,review,spells:chosenSpells,hitDie:cls.die,spellNote};
+  sheet.notes.entries.push({title:'Ролевая анкета',text:[['Мировоззрение в поступках',story.alignmentDescription],['Внешний образ',story.appearance],['Привычка',story.habits],['Страх',story.fear],['Личная тайна',story.secret],['Ближайшая цель',story.shortGoal],['Дальний замысел',story.longGoal],['Адаптация к группе',story.adaptation]].map(([label,text])=>label+':\n'+text).join('\n\n'),collapsed:false});
+  sheet.generator={version:2,seed,rules:'5e-2014',classId:cls.id,subclassId:cls.archetype?.id||'',subclassChoices:cls.subclassChoices,styles:cls.styles,advancements:progression.steps.map(s=>({level:s.level,...s.selection,summary:s.summary})),abilityBase:base,abilityBonuses:bonus,hitRolls,review};
+  return {name,seed,sheet,race:race.name,subrace:subrace?.name||'',className:cls.name,classId:cls.id,subclassId:cls.archetype?.id||'',level,gender,background:background.name,alignment,story,review,spells:chosenSpells,hitDie:cls.die,spellNote,progression};
 }

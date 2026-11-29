@@ -1208,21 +1208,19 @@ function ensureWiredCloseHandlers() {
     const sides = getHitDieSides(sheet);
     const conMod = safeInt(sheet?.stats?.con?.modifier, 0) || 0;
 
-    let totalHeal = 0;
+    let totalHeal = 0,hasRolled=false;
 
     if (spend > 0) {
       // DicePanel: sum of dice + spend*conMod
       if (window.DicePanel?.roll) {
-        const kindText = `Короткий отдых: ${spend}d${sides}${conMod ? ` ${conMod>=0?'+':''}${conMod} (за каждый)` : ''}`;
+        const kindText = `Короткий отдых: ${spend}d${sides}${conMod ? ` ${conMod>=0?'+':''}${conMod} (за каждый)` : ''}${sheet.hitDieMinimum?' · Стойкий: минимум лечения за каждую кость':''}`;
         const res = await window.DicePanel.roll({ sides, count: spend, bonus: conMod * spend, kindText });
-        totalHeal = safeInt(res?.total, 0) || 0;
+        if(Array.isArray(res?.rolls)&&res.rolls.length===spend){totalHeal=getHitDiceHealingTotal(res.rolls,conMod,!!sheet.hitDieMinimum);hasRolled=true;}
+        else if(Number.isFinite(Number(res?.total))){totalHeal=Math.max(sheet.hitDieMinimum?spend*Math.max(2,2*conMod):0,safeInt(res.total,0));hasRolled=true;}
       }
-      if (!Number.isFinite(totalHeal) || totalHeal <= 0) {
+      if (!hasRolled) {
         // fallback
-        for (let i = 0; i < spend; i++) {
-          totalHeal += (Math.floor(Math.random() * sides) + 1) + conMod;
-        }
-        totalHeal = Math.max(0, Math.trunc(totalHeal));
+        totalHeal=getHitDiceHealingTotal(Array.from({length:spend},()=>Math.floor(Math.random()*sides)+1),conMod,!!sheet.hitDieMinimum);
       }
     }
 

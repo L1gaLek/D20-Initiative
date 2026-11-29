@@ -52,6 +52,11 @@ function safeInt(x, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+function getHitDiceHealingTotal(rolls,conModifier,durable=false){
+  const con=safeInt(conModifier,0),minimum=durable?Math.max(2,2*con):0;
+  return (Array.isArray(rolls)?rolls:[]).reduce((sum,roll)=>sum+Math.max(minimum,safeInt(roll,0)+con),0);
+}
+
 // Иногда числа приходят в виде { value: n }
 function numLike(x, fallback = 0) {
   if (x && typeof x === "object" && "value" in x) return safeInt(x.value, fallback);
