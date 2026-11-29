@@ -1,6 +1,6 @@
-import {generate,getPlan,generateName,abilities,races,classes,backgrounds,alignments,mod} from './engine.mjs?v=20261129-growth-2';
-import {subclasses,feats,styles,styleOptions,languages} from './progression.mjs';
-import {adaptationModes} from './story.mjs?v=20261129-growth-2';
+import {generate,getPlan,generateName,abilities,races,classes,backgrounds,alignments,mod} from './engine.mjs?v=20261129-expanded-1';
+import {subclasses,feats,styles,styleOptions,languages,sources,subclassUnavailable,featOptionRules} from './progression.mjs?v=20261129-expanded-1';
+import {adaptationModes} from './story.mjs?v=20261129-expanded-1';
 let assetsPromise=null,active=null;
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const signed=value=>value>=0?'+'+value:String(value);
@@ -9,7 +9,9 @@ function assets(){
   return assetsPromise;
 }
 function select(name,label,items,hint='',selected){
-  return `<label class="hero-field"><span>${label}</span><select name="${name}">${items.map(([value,text,reason])=>`<option value="${esc(value)}" ${String(value)===String(selected)?'selected':''} ${reason?'disabled':''}>${esc(text)}${reason?' — '+esc(reason):''}</option>`).join('')}</select>${hint?`<small>${hint}</small>`:''}</label>`;
+  const option=([value,text,reason])=>`<option value="${esc(value)}" ${String(value)===String(selected)?'selected':''} ${reason?'disabled':''}>${esc(text)}${reason?' — '+esc(reason):''}</option>`;
+  const groups=[...new Set(items.map(item=>item[3]||''))];
+  return `<label class="hero-field"><span>${label}</span><select name="${name}">${groups.map(group=>group?`<optgroup label="${esc(sources[group]||group)}">${items.filter(item=>item[3]===group).map(option).join('')}</optgroup>`:items.filter(item=>!item[3]).map(option).join('')).join('')}</select>${hint?`<small>${hint}</small>`:''}</label>`;
 }
 const any=items=>[['random','Случайно'],...items];
 export async function openWorkshop({save,onSaved,canUse=()=>true}){
@@ -23,12 +25,14 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
   <div class="hero-field-row">${select('gender','Пол',[['random','Случайно'],['male','Мужской'],['female','Женский']])}${select('level','Уровень',Array.from({length:20},(_,i)=>[i+1,i+1]))}</div>
   ${select('classId','Класс',any(classes.map(c=>[c.id,c.name])))}
   <div data-hero-class></div>
-  ${select('background','Предыстория',any(backgrounds.map(b=>[b.id,b.name])))}
+  ${select('background','Предыстория',any(backgrounds.map(b=>[b.id,b.name,'',b.source])))}
+  <div data-hero-background class="hero-hint"></div>
   ${select('alignment','Мировоззрение',any(alignments.map(a=>[a,a])))}
   <div class="hero-section-title"><span>02</span><h3>Правила и настроение</h3></div>
   ${select('stats','Характеристики',[['standard','Стандартный набор'],['pointbuy','Покупка за 27 очков'],['rolled','4к6, убрать меньший']], 'Лучшие значения распределяются под класс.')}
   ${select('bonuses','Бонусы расы',[['classic','По расе (2014)'],['flexible','Гибкие +2 / +1']], 'Для дополнительных рас используется профиль кампании +2/+1.')}
   ${select('hp','Хиты на новых уровнях',[['average','Среднее значение'],['rolled','Броски кости хитов']])}
+  <label class="hero-dm-options"><input type="checkbox" name="allowDMOptions"> Варианты для злодеев из DMG <small>Только с разрешения мастера: Домен смерти и Клятвопреступник.</small></label>
   ${select('tone','Тон истории',[['adventure','Навстречу приключению'],['warm','Уют и товарищество'],['dark','Тайны и старые долги']])}
   ${select('adaptation','Связь с группой',adaptationModes)}
   <label class="hero-field"><span>Место событий <small>необязательно</small></span><input name="setting" maxlength="60" placeholder="Город, край или название кампании"></label>
@@ -43,6 +47,7 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
   let draft=null,loaded=null,saving=false,dirty=false;
   let seed=crypto.randomUUID(),renderedClass='',refreshing=false;
   const classStates=new Map();
+  const planFor=options=>getPlan(options,false,loaded||{});
   const stateFor=id=>{if(!classStates.has(id))classStates.set(id,{subclassId:'',subclassChoices:{},advancements:{}});return classStates.get(id);};
   const classBox=dialog.querySelector('[data-hero-class]'),advanceBox=dialog.querySelector('[data-hero-advancements]');
   function close(){if(saving)return;dialog.close();}
@@ -64,12 +69,13 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
     classBox.querySelectorAll('[name^="subclass-"]').forEach(node=>state.subclassChoices[node.name.slice(9)]=node.value);
     advanceBox.querySelectorAll('[data-advance-level]').forEach(node=>{
       const read=field=>node.querySelector(`[data-advance-field="${field}"]`)?.value;
-      state.advancements[node.dataset.advanceLevel]={mode:read('mode')||'asi',first:read('first')||'auto',second:read('second')||'same',feat:read('feat')||'',ability:read('ability')||undefined,skills:[0,1,2].map(i=>read('skill'+i)||'auto'),languages:[0,1,2].map(i=>read('language'+i)||'auto')};
+      const choices=Object.fromEntries([...node.querySelectorAll('[data-advance-field^="option-"]')].map(n=>[n.dataset.advanceField.slice(7),n.value]));
+      state.advancements[node.dataset.advanceLevel]={mode:read('mode')||'asi',first:read('first')||'auto',second:read('second')||'same',feat:read('feat')||'',ability:read('ability')||undefined,skills:[0,1,2].map(i=>read('skill'+i)||'auto'),languages:[0,1,2].map(i=>read('language'+i)||'auto'),choices};
     });
   }
   function options(){
     const raw=Object.fromEntries(new FormData(form)),cls=classes.find(c=>c.id===raw.classId),state=stateFor(raw.classId),level=Number(raw.level);
-    return {...raw,seed,subclassId:cls?(level>=cls.subclassAt?state.subclassId||undefined:undefined):'random',style:state.style,secondStyle:state.secondStyle,subclassChoices:state.subclassChoices,advancements:cls?Object.fromEntries(Object.entries(state.advancements).filter(([at])=>cls.asi.includes(Number(at))&&Number(at)<=level)):{}};
+    return {...raw,seed,allowDMOptions:form.elements.allowDMOptions.checked,subclassId:cls?(level>=cls.subclassAt?state.subclassId||undefined:undefined):'random',style:state.style,secondStyle:state.secondStyle,subclassChoices:state.subclassChoices,advancements:cls?Object.fromEntries(Object.entries(state.advancements).filter(([at])=>cls.asi.includes(Number(at))&&Number(at)<=level)):{}};
   }
   function advanceSelect(at,field,label,items,value){return select(`advance-${at}-${field}`,label,items,'',value).replace('<select ',`<select data-advance-field="${field}" `);}
   function refreshProgression(){
@@ -78,19 +84,22 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
     try{
       const cls=classes.find(c=>c.id===form.elements.classId.value),level=Number(form.elements.level.value);
       renderedClass=form.elements.classId.value;
+      const background=backgrounds.find(b=>b.id===form.elements.background.value);
+      dialog.querySelector('[data-hero-background]').textContent=background?.feature?`${background.feature[0]}: ${background.feature[1]}`:'Предыстория определит связи, особенность и отправную точку личной истории.';
       dialog.querySelector('[data-hero-reroll]').hidden=!['rolled','pointbuy'].includes(form.elements.stats.value);
-      if(!cls){classBox.innerHTML='<p class="hero-hint">Архетип определится вместе со случайным классом. После генерации можно настроить этого героя.</p>';advanceBox.innerHTML='';generateButton.disabled=!loaded;return;}
+      if(!cls){classBox.innerHTML='<p class="hero-hint">Архетип определится вместе со случайным классом. После генерации можно настроить этого героя.</p>';advanceBox.innerHTML='';generateButton.disabled=!loaded;if(!draft)status.textContent='Мастерская подберёт класс и подходящий архетип.';return;}
       const state=stateFor(cls.id);let html='';
-      if(level>=cls.subclassAt)html+=select('subclassId',`Архетип · с ${cls.subclassAt} уровня`,[['','Выберите архетип'],['random','Случайный архетип'],...subclasses[cls.id].map(s=>[s.id,s.name])],'',state.subclassId);
+      if(level>=cls.subclassAt)html+=select('subclassId',`Архетип · с ${cls.subclassAt} уровня`,[['','Выберите архетип'],['random','Случайный архетип'],...subclasses[cls.id].map(s=>[s.id,s.name,subclassUnavailable(s,options()),s.source])],'',state.subclassId);
       else html+=`<p class="hero-hint">Архетип откроется на ${cls.subclassAt} уровне класса.</p>`;
       const availableStyles=styleOptions(cls,level),style=state.style|| (cls.id==='ranger'?'archery':'defense');
       if(availableStyles.length)html+=select('style','Боевой стиль',availableStyles.map(id=>[id,styles[id][0]]),'',style);
       let archetype=level>=cls.subclassAt?subclasses[cls.id].find(s=>s.id===state.subclassId):null;
-      if(state.subclassId==='random'&&level>=cls.subclassAt)archetype=getPlan({...options(),subclassChoices:{},advancements:{}}).cls.archetype;
+      if(state.subclassId==='random'&&level>=cls.subclassAt)archetype=planFor({...options(),subclassChoices:{},advancements:{}}).cls.archetype;
+      if(archetype)html+=`<p class="hero-source">${esc(sources[archetype.source]||archetype.source)}${archetype.gm?' · вариант для злодеев с разрешения мастера':''}</p>`;
       if(archetype?.id==='champion'&&level>=10)html+=select('secondStyle','Второй боевой стиль',availableStyles.map(id=>[id,styles[id][0],id===style?'Уже выбран':'']),'',state.secondStyle||availableStyles.find(id=>id!==style));
       for(const choice of archetype?.choices||[])if(level>=choice.at){const items=choice.items.filter(i=>!i[3]||i[3]<=choice.at);html+=select('subclass-'+choice.key,choice.name,items.map(i=>[i[0],i[1]]),'',state.subclassChoices[choice.key]||items[0][0]);}
       let plan;
-      try{plan=getPlan(options());}catch(error){classBox.innerHTML=html;advanceBox.innerHTML=`<p class="hero-plan-error">${esc(error.message)}</p>`;generateButton.disabled=true;return;}
+      try{plan=planFor(options());}catch(error){classBox.innerHTML=html;advanceBox.innerHTML=`<p class="hero-plan-error">${esc(error.message)}</p>`;generateButton.disabled=true;return;}
       classBox.innerHTML=html;
       if(form.elements.subclassId)form.elements.subclassId.required=true;
       let content='<div class="hero-section-title"><span>03</span><h3>Развитие по уровням</h3></div>';
@@ -103,13 +112,17 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
           content+=advanceSelect(at,'first','Первая характеристика',[['auto','Рекомендовано классу'],...Object.entries(abilities).map(([k,v])=>[k,v])],s.first);
           if(s.first!=='auto')content+=advanceSelect(at,'second','Вторая прибавка +1',[['same','К той же характеристике (+2)'],...Object.entries(abilities).map(([k,v])=>[k,v])],s.second);
         }else{
-          content+=advanceSelect(at,'feat','Черта',[['','Выберите черту'],...feats.map(f=>[f.id,f.name,step.available.find(x=>x.id===f.id)?.reason])],s.feat);
+          content+=advanceSelect(at,'feat','Черта',[['','Выберите черту'],...feats.map(f=>[f.id,f.name,step.available.find(x=>x.id===f.id)?.reason,f.source])],s.feat);
           const feat=feats.find(f=>f.id===s.feat);
           if(feat){
             content+=`<p class="hero-feat-description">${esc(feat.text)}</p>`;
             if(feat.ability?.length>1)content+=advanceSelect(at,'ability','Характеристика +1',feat.ability.map(key=>[key,abilities[key]]),s.ability||step.selection.ability||feat.ability[0]);
             for(let i=0;i<(feat.skills||0);i++)content+=advanceSelect(at,'skill'+i,'Навык '+(i+1),[['auto','Подобрать'],...Object.entries(plan.cls.skills?skillsForUi():{}).map(([key,label])=>[key,label])],s.skills?.[i]||'auto');
             for(let i=0;i<(feat.languages||0);i++)content+=advanceSelect(at,'language'+i,'Язык '+(i+1),[['auto','Подобрать'],...languages.map(name=>[name,name])],s.languages?.[i]||'auto');
+            const chosen={...step.selection.choices,...s.choices,ability:s.ability||step.selection.ability};
+            for(const rule of featOptionRules(feat,chosen,loaded?.spells?.spells||[]).rules)content+=advanceSelect(at,'option-'+rule.key,rule.label,rule.items.map(([id,label])=>[id,label]),chosen[rule.key]||rule.items[0]?.[0]);
+            if(feat.restrictedSkill)content+=advanceSelect(at,'option-restrictedSkill','Владение навыком',feat.restrictedSkill.map(k=>[k,skillsForUi()[k]]),chosen.restrictedSkill);
+            if(feat.expertise)content+=advanceSelect(at,'option-expertise','Компетентность · удвоенное мастерство',(step.expertiseOptions||[]).map(k=>[k,skillsForUi()[k]]),chosen.expertise||step.expertiseOptions?.[0]);
           }
         }
         content+=step.error?`<p class="hero-plan-error">${esc(step.error)}</p>`:`<p class="hero-plan-result">${esc(step.summary)}</p>`;
@@ -131,7 +144,9 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
   form.addEventListener('change',event=>{
     remember();
     const state=stateFor(form.elements.classId.value),at=event.target.closest('[data-advance-level]')?.dataset.advanceLevel;
-    if(at&&event.target.dataset.advanceField==='feat')Object.assign(state.advancements[at],{ability:undefined,skills:['auto','auto','auto'],languages:['auto','auto','auto']});
+    if(at&&event.target.dataset.advanceField==='feat')Object.assign(state.advancements[at],{ability:undefined,skills:['auto','auto','auto'],languages:['auto','auto','auto'],choices:{}});
+    if(at&&event.target.dataset.advanceField==='option-spellClass')state.advancements[at].choices={spellClass:event.target.value};
+    if(at&&event.target.dataset.advanceField?.startsWith('skill'))delete state.advancements[at].choices.expertise;
     if(event.target.name==='style'&&state.secondStyle===event.target.value)state.secondStyle=undefined;
     if(event.target.name==='race')subrace();changed();refreshProgression();
   });
@@ -160,6 +175,7 @@ export async function openWorkshop({save,onSaved,canUse=()=>true}){
       form.elements.background.value=backgrounds.find(b=>b.name===draft.background).id;form.elements.alignment.value=draft.alignment;
       subrace();if(form.elements.subrace)form.elements.subrace.value=draft.subrace;
       const g=draft.sheet.generator;classStates.set(draft.classId,{subclassId:g.subclassId,subclassChoices:{...g.subclassChoices},style:g.styles[0],secondStyle:g.styles[1],advancements:Object.fromEntries(g.advancements.map(step=>[step.level,{...step}]))});
+      form.elements.allowDMOptions.checked=!!g.allowDMOptions;
       seed=draft.seed;changed();refreshProgression();form.scrollTop=0;
       if(matchMedia('(max-width:760px)').matches)form.scrollIntoView({block:'start'});
     };

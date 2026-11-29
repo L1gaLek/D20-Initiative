@@ -5,17 +5,17 @@ const assets={equipment:require('../equipment_srd5_ru.json'),spells:require('../
 const load=()=>import('../client/character-generator/engine.mjs');
 const defaultOptions={seed:'progression-rules',race:'Человек',gender:'female',background:'sage'};
 const hero=async(options={})=>(await load()).generate({...defaultOptions,...options},assets);
-test('all 40 PHB archetypes open only at their own class level and never leak the fixed template',async()=>{
+test('all 114 published archetypes open at their class level and never leak the fixed template',async()=>{
   const {classes}=await load(),{subclasses}=await import('../client/character-generator/subclasses.mjs');let count=0;
   for(const c of classes)for(const s of subclasses[c.id]){
     if(c.subclassAt>1){assert.equal((await hero({classId:c.id,level:c.subclassAt-1})).sheet.info.classArchetype.value,'');await assert.rejects(()=>hero({classId:c.id,subclassId:s.id,level:c.subclassAt-1}),/открывается/);}
     for(const level of [c.subclassAt,20]){
-      const d=await hero({classId:c.id,subclassId:s.id,level});assert.equal(d.sheet.info.classArchetype.value,s.name);assert.equal(d.sheet.generator.subclassId,s.id);
+      const d=await hero({classId:c.id,subclassId:s.id,level,allowDMOptions:true,alignment:'Законопослушный злой',race:s.races?.[0]||'Человек'});assert.equal(d.sheet.info.classArchetype.value,s.name);assert.equal(d.sheet.generator.subclassId,s.id);
       const titles=d.sheet.combat.abilitiesEntries.map(x=>x.title);assert.ok(s.rows.filter(([at])=>at<=level).every(([,title])=>titles.includes(title)));
       assert.ok(d.sheet.vitality['hp-max'].value>0);assert.ok(d.review.every(x=>!x.includes('недостаточно заклинаний')));
     }count++;
   }
-  assert.equal(count,40);
+  assert.equal(count,114);
   const totem=await hero({classId:'barbarian',subclassId:'totem',level:3});assert.ok(!totem.sheet.combat.abilitiesEntries.some(x=>x.title==='Бешенство'));
   const moon=await hero({classId:'druid',subclassId:'moon',level:7});assert.ok(!moon.sheet.combat.abilitiesEntries.some(x=>x.title==='Естественное восстановление'));
   const old=await hero({classId:'warlock',subclassId:'great-old-one',level:6});assert.ok(!old.sheet.combat.abilitiesEntries.some(x=>x.title==='Благословение тёмного'));
@@ -46,7 +46,7 @@ test('draconic bonuses and cleric armor apply only to the archetype that grants 
 test('third casters use 2014 slots and legal wizard school learning, without granting champion or thief features',async()=>{
   for(const [classId,subclassId,schools] of [['fighter','eldritch-knight',['ограждение','воплощение']],['rogue','arcane-trickster',['очарование','иллюзия']]]){
     const d=await hero({classId,subclassId,level:3});assert.equal(d.sheet.spells['slots-1'].value,2);assert.equal(d.spells.filter(s=>s.level===1).length,3);
-    assert.ok(d.spells.filter(s=>s.level===1).filter(s=>!schools.includes(assets.spells.spells.find(x=>x.id===s.id).school_ru)).length<=1);
+    assert.ok(d.spells.filter(s=>s.level===1).filter(s=>!schools.some(school=>assets.spells.spells.find(x=>x.id===s.id).school_ru.startsWith(school))).length<=1);
     assert.equal((await hero({classId,subclassId,level:4})).sheet.spells['slots-1'].value,3);
     assert.equal((await hero({classId,subclassId,level:7})).sheet.spells['slots-2'].value,2);
     assert.equal((await hero({classId,subclassId,level:19})).sheet.spells['slots-4'].value,1);
