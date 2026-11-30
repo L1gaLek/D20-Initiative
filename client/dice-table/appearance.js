@@ -60,13 +60,9 @@
     ctx.save();ctx.strokeStyle=skin.ink;ctx.fillStyle=skin.ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=1.1;
     if(skin.relic){
       const special=critical&&['20','1'].includes(String(value));ctx.lineJoin='round';
-      // Opaque enamel cartouche: scenery and the relic no longer show through
-      // the result. It covers only the lower part of the face, leaving its heart open.
-      ctx.fillStyle='#171e22';ctx.strokeStyle=special?(String(value)==='1'?'#d69891':'#e7c980'):skin.edge;ctx.lineWidth=2;
-      ctx.beginPath();ctx.roundRect(9,48,78,43,9);ctx.fill();ctx.stroke();
-      ctx.strokeStyle='#ffffff18';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(12,51,72,37,6);ctx.stroke();
-      ctx.font=`bold ${special?45:44}px "${skin.font}",serif`;ctx.lineWidth=2;ctx.strokeStyle='#080d11';ctx.fillStyle=skin.ink;ctx.strokeText(value,48,70,69);ctx.fillText(value,48,70,69);
-      if(['6','9'].includes(String(value)))ctx.fillRect(43,87,10,1.7);
+      // Stroke only the glyphs. The rest of the atlas cell stays transparent.
+      ctx.font=`bold ${special?45:44}px "${skin.font}",serif`;ctx.lineWidth=6;ctx.strokeStyle='#000000';ctx.fillStyle=skin.ink;ctx.strokeText(value,48,70,69);ctx.fillText(value,48,70,69);
+      if(['6','9'].includes(String(value))){ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(43,88);ctx.lineTo(53,88);ctx.stroke();ctx.fillRect(43,87,10,1.7);}
       ctx.strokeStyle=special&&String(value)==='1'?'#e69c96':skin.ink;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.7;
       if(special&&String(value)==='20'){ctx.beginPath();ctx.moveTo(35,43);ctx.lineTo(32,30);ctx.lineTo(42,36);ctx.lineTo(48,25);ctx.lineTo(54,36);ctx.lineTo(64,30);ctx.lineTo(61,43);ctx.closePath();ctx.stroke();}
       else if(special){ctx.beginPath();ctx.ellipse(48,35,9,7,0,0,7);ctx.stroke();ctx.beginPath();ctx.moveTo(41,40);ctx.lineTo(42,45);ctx.lineTo(54,45);ctx.lineTo(55,40);ctx.stroke();for(const x of [44,52]){ctx.beginPath();ctx.arc(x,34,1.5,0,7);ctx.fill();}}

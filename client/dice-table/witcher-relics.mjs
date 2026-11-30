@@ -3,7 +3,8 @@ import * as THREE from '../../vendor/three/three.module.mjs';
 // Original small reliefs: bevelled metal, inset eyes, signs and a miniature card.
 // Built with the tray's shared helpers so their GPU resources follow die disposal.
 export function buildWitcherRelic(kind,{art,mesh,path,standard}){
-  if(!['wolf','wolf-signs','hunt','gwent'].includes(kind))return false;
+  if(kind==='wolf-signs')kind='signs';
+  if(!['wolf','signs','hunt','gwent'].includes(kind))return false;
   const plate=(points,depth,material,parent=art,z=0)=>{
     const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
     const o=mesh(new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:.014,bevelThickness:.012,bevelSegments:1}),material,parent);o.position.z=z;return o;
@@ -27,10 +28,10 @@ export function buildWitcherRelic(kind,{art,mesh,path,standard}){
     const loop=mesh(new THREE.TorusGeometry(.09,.025,6,18),silver,head);loop.position.set(0,.78,.055);
     return head;
   };
-  if(kind==='wolf'||kind==='wolf-signs'){
-    wolf(art,kind==='wolf'?1:.72);
-    if(kind==='wolf-signs'){
-      const circle=mesh(new THREE.TorusGeometry(1.02,.018,6,64),gold);circle.position.z=.03;
+  if(kind==='wolf'||kind==='signs'){
+    if(kind==='wolf')wolf(art);
+    if(kind==='signs'){
+      const circle=mesh(new THREE.TorusGeometry(.86,.018,6,64),gold);circle.position.z=.03;
       const signs=[
         {color:'#79b6ce',points:[[-.12,-.1],[0,.13],[.12,-.1],[-.12,-.1],[-.16,-.04]]},
         {color:'#ec9050',points:[[-.12,-.1],[0,.13],[.12,-.1],[-.12,-.1]]},
@@ -39,10 +40,10 @@ export function buildWitcherRelic(kind,{art,mesh,path,standard}){
         {color:'#92bf83',points:[[-.12,.1],[0,-.12],[.12,.1],[0,.03],[-.12,.1]]}
       ];
       signs.forEach((sign,i)=>{
-        const a=Math.PI/2-i*Math.PI*2/5,x=Math.cos(a)*1.02,y=Math.sin(a)*1.02;
-        const inset=mesh(new THREE.CylinderGeometry(.2,.2,.04,20),black);inset.rotation.x=Math.PI/2;inset.position.set(x,y,.055);
+        const a=Math.PI/2-i*Math.PI*2/5,x=Math.cos(a)*.74,y=Math.sin(a)*.74;
+        const inset=mesh(new THREE.CylinderGeometry(.33,.33,.045,24),black);inset.rotation.x=Math.PI/2;inset.position.set(x,y,.055);
         const color=standard(sign.color,.3,.38,sign.color,.35);
-        path(sign.points.map(([px,py])=>[x+px,y+py,.09]),.017,color);
+        path(sign.points.map(([px,py])=>[x+px*2.15,y+py*2.15,.095]),.028,color);
       });
     }
   }else if(kind==='hunt'){

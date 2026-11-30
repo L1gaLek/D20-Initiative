@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three/three.module.mjs';
-import {buildWitcherRelic} from './witcher-relics.mjs?v=20261130-witcher-1';
+import {buildWitcherRelic} from './witcher-relics.mjs?v=20261201-azeroth-1';
+import {buildFantasyRelic} from './fantasy-relics.mjs?v=20261201-azeroth-1';
 
 // Small real meshes, suspended inside the die. No extra render loop, lights,
 // network assets or per-die textures; the tray's existing lights illuminate them.
@@ -53,7 +54,7 @@ export function createDiceRelic(kind,insideRadius){
     }
     for(let i=0;i<7;i++){const a=Math.PI*.17+i*Math.PI*.11;star(Math.cos(a)*.76,Math.sin(a)*.3+.76,.064,stars);}
     const crown=new THREE.Shape();crown.moveTo(-.18,.71);crown.lineTo(-.21,.85);crown.lineTo(-.08,.79);crown.lineTo(0,.94);crown.lineTo(.08,.79);crown.lineTo(.21,.85);crown.lineTo(.18,.71);crown.closePath();mesh(new THREE.ExtrudeGeometry(crown,{depth:.035,bevelEnabled:false}),stars);
-  }else if(!buildWitcherRelic(kind,{art,mesh,path,standard}))return null;
+  }else if(!buildWitcherRelic(kind,{art,mesh,path,standard})&&!buildFantasyRelic(kind,{art,mesh,path,standard}))return null;
   const bounds=new THREE.Box3().setFromObject(art),center=bounds.getCenter(new THREE.Vector3());art.position.sub(center);
   const extent=bounds.getSize(new THREE.Vector3()).length()/2;root.scale.setScalar(insideRadius*.91/Math.max(extent,.01));
   return root;

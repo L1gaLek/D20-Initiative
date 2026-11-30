@@ -36,14 +36,14 @@
       for(const side of [-1,1]){for(let i=0;i<3;i++){const y=14-i*12,x=side*(27-i*5);stroke([[0,y+5],[side*9,y-4],[x,y-12],[x*1.04,y-21]],2.5-i*.45,'#e5e9df');stroke([[side*9,y-4],[side*15,y-18],[side*14,y-23]],1.25,'#d3dfd7');stroke([[x*.8,y-9],[x*1.2,y-13],[x*1.24,y-18]],1,'#d3dfd7');}for(let i=0;i<3;i++)stroke([[0,25],[side*(9+i*3),32],[side*(14+i*6),34]],1.7-i*.3,'#e5e9df');}
       for(let i=0;i<7;i++){const a=Math.PI*.14+i*Math.PI*.12;star(Math.cos(a)*32,-Math.sin(a)*13-30,2.3,'#ede6c9');}
       ctx.fillStyle='#d6cba5';ctx.beginPath();ctx.moveTo(-7,-30);ctx.lineTo(-9,-38);ctx.lineTo(-3,-35);ctx.lineTo(0,-42);ctx.lineTo(3,-35);ctx.lineTo(9,-38);ctx.lineTo(7,-30);ctx.closePath();ctx.fill();
-    }else if(kind==='wolf'||kind==='wolf-signs'){
-      ctx.save();if(kind==='wolf-signs')ctx.scale(.65,.65);wolf();ctx.restore();
-      if(kind==='wolf-signs'){
-        ctx.strokeStyle='#a48c60';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,40,0,7);ctx.stroke();
+    }else if(kind==='wolf'||kind==='signs'||kind==='wolf-signs'){
+      if(kind==='wolf')wolf();
+      else{
+        ctx.strokeStyle='#a48c60';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,34,0,7);ctx.stroke();
         const colors=['#79b6ce','#ec9050','#ae85c5','#e4c176','#92bf83'];
-        for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5,x=Math.cos(a)*40,y=Math.sin(a)*40;ctx.fillStyle='#192025';ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fill();
+        for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5,x=Math.cos(a)*29,y=Math.sin(a)*29;ctx.fillStyle='#192025';ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();
           const points=i===2?[[-5,-4],[5,-4],[-5,4],[5,4],[-5,-4]]:i===3?[[-5,-4],[5,-4],[0,5],[-5,-4]]:[[-5,4],[0,-5],[5,4],[-5,4]];
-          stroke(points.map(([px,py])=>[x+px,y+py]),1.4,colors[i]);if(i===0||i===4)stroke([[x-4,y],[x,y+2],[x+4,y]],1,colors[i]);
+          stroke(points.map(([px,py])=>[x+px*2,y+py*2]),2.2,colors[i]);if(i===0||i===4)stroke([[x-8,y],[x,y+4],[x+8,y]],1.6,colors[i]);
         }
       }
     }else if(kind==='hunt'){
@@ -56,6 +56,14 @@
       poly([[-11,25],[12,25],[10,1],[5,-5],[-6,-5],[-11,1]],'#344c59');ctx.fillStyle='#bba38a';ctx.beginPath();ctx.ellipse(0,-12,6,7,0,0,7);ctx.fill();
       poly([[-6,-10],[-7,-18],[-2,-22],[5,-20],[7,-14],[4,-17],[-1,-17],[-4,-11]],'#e2e4df');stroke([[-10,17],[13,-20]],1.5,'#d7dcdb');stroke([[-9,7],[1,13]],1.5,'#c0a266');
       for(const [x,y]of [[-16,-31],[16,31]]){stroke([[x-2,y-3],[x+2,y+3]],1,'#403e32');stroke([[x-2,y+3],[x+2,y-3]],1,'#403e32');}star(0,-31,3,'#9b7a46');stroke([[-10,31],[0,33],[10,31]],1,'#9b7a46');ctx.restore();
+    }else if(globalThis.DiceEmblems?.[kind]){
+      const emblem=globalThis.DiceEmblems[kind];
+      const points=emblem.layers.flatMap(l=>l.points).concat(emblem.strokes.flatMap(s=>s.points)),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+      const left=Math.min(...xs),right=Math.max(...xs),bottom=Math.min(...ys),top=Math.max(...ys),scale=83/Math.max(right-left,top-bottom);
+      ctx.save();ctx.scale(scale,-scale);ctx.translate(-(left+right)/2,-(bottom+top)/2);
+      for(const layer of emblem.layers)poly(layer.points,layer.color);
+      for(const line of emblem.strokes)stroke(line.points,line.width,line.color);
+      ctx.restore();
     }
     ctx.restore();
   }

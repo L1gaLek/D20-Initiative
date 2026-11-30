@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.mjs';
 import {polyhedron,faceLabels,seedNumber,random,PALETTE} from './model.mjs?v=20261122-critical-1';
 import {createPlayback} from './playback.mjs?v=20261123-tray-1';
-import {createDiceRelic,createFlatDiceRelic} from './relics.mjs?v=20261130-witcher-1';
+import {createDiceRelic,createFlatDiceRelic} from './relics.mjs?v=20261201-azeroth-1';
 
 const vec=v=>new THREE.Vector3(...v);
 function polygonGeometry(polygons) {

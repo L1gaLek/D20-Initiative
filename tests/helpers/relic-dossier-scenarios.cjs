@@ -3,7 +3,8 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   const [gm,owner,other]=pages,picture=async(page,selector,name)=>{if(screenshotDir){fs.mkdirSync(screenshotDir,{recursive:true});await page.locator(selector).first().screenshot({path:path.join(screenshotDir,name+'.png')});}};
   for(const page of pages)await page.evaluate(()=>PersonalPreferences.set({reduceDiceMotion:true}));
   await owner.locator('.dice-table__expand').click();
-  for(const [id,kind]of (process.env.D20_DOSSIER_LAYOUT_ONLY?[]:[['mordor','eye'],['one-ring','ring'],['arkenstone','arkenstone'],['gondor','tree'],['wolf-school','wolf'],['witcher-signs','wolf-signs'],['wild-hunt','hunt'],['gwent','gwent']]))for(const sides of [2,20]){
+  const relics=await owner.evaluate(()=>D20Appearance.styles.filter(s=>s.relic).map(s=>[s.id,s.relic]));
+  for(const [id,kind]of (process.env.D20_DOSSIER_LAYOUT_ONLY?[]:relics))for(const sides of [2,20]){
     const before=await Promise.all(pages.map(p=>p.evaluate(()=>DiceTable.inspect().completed)));
     await owner.evaluate(async({id,sides})=>{PersonalPreferences.set({diceStyle:id});await sendMessage({type:'diceEvent',event:{localNonce:'relic-'+id+'-'+sides,fromId:myId,fromName:'Альрик',sides,count:2,rolls:[sides,1],total:sides+1,kindText:id}});},{id,sides});
     await Promise.all(pages.map((p,i)=>p.waitForFunction(({n,kind,sides})=>DiceTable.inspect().completed>n&&DiceTable.inspect().state==='settled'&&DiceTable.inspect().dice?.length===2&&DiceTable.inspect().dice.every(d=>d.relic===kind&&d.flatRelic===(sides===2)),{n:before[i],kind,sides},{timeout:60000})));
@@ -88,5 +89,5 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   await other.waitForFunction(()=>players.find(p=>p.id==='player-1')?.sheet?.parsed?.notes?.entries?.some(n=>n.text==='Заметка в обновлённом досье'));
   assert.ok(h.database().players.find(p=>p.id==='player-1').sheet.parsed.notes.entries.some(n=>n.text==='Заметка в обновлённом досье'),'edited dossier is persisted, not only visible locally');
   assert.equal(Number(h.database().players.find(p=>p.id==='player-1').sheet.parsed.initiativeBonus.value),3,'regrouped profile field still saves');
-  console.log('PASS dossier: transparent backdrop, header initiative saves, two weapon columns, contained controls and viewport fit from 320 to 1440px; eight relics in D2/D20 checked when dice playback is enabled');
+  console.log('PASS dossier: transparent backdrop, header initiative saves, two weapon columns, contained controls and viewport fit from 320 to 1440px; catalog relics in D2/D20 checked when dice playback is enabled');
 };
