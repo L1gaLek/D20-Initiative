@@ -6,12 +6,14 @@ module.exports=async({pages,screenshotDir})=>{
   await owner.locator('.personal-dice-picker').waitFor();assert.equal(await owner.locator('.personal-dice-picker').getAttribute('open'),null);
   assert.equal(await owner.locator('[data-dice-style]').count(),0,'closed picker does not build the catalog');
   await owner.locator('[data-dice-picker-toggle]').focus();await owner.keyboard.press('Enter');
-  await owner.locator('[data-dice-style=prism]').waitFor();assert.equal(await owner.locator('[data-dice-style]').count(),24);
-  const previews=await owner.locator('.personal-dice-gallery canvas').evaluateAll(canvases=>canvases.map(c=>c.toDataURL()));assert.equal(new Set(previews).size,24);
+  await owner.locator('[data-dice-style=prism]').waitFor();assert.equal(await owner.locator('[data-dice-style]').count(),28);
+  const previews=await owner.locator('.personal-dice-gallery canvas').evaluateAll(canvases=>canvases.map(c=>c.toDataURL()));assert.equal(new Set(previews).size,28);
+  assert.deepEqual(await owner.locator('.personal-dice-collection').allTextContents(),['Средиземье','Ведьмак']);
+  assert.equal(await owner.evaluate(()=>D20Appearance.styles.filter(s=>s.relic).every(skin=>{const c=document.createElement('canvas');c.width=c.height=96;const ctx=c.getContext('2d');DiceAppearance.face(ctx,skin,'13');return ctx.getImageData(20,55,1,1).data[3]===255;})),true,'glass labels have an opaque backing');
   await owner.locator('[data-dice-style=prism]').click();
   assert.match(await owner.locator('[data-dice-picker-toggle]').textContent(),/Переливчатый кристалл/);
   await owner.locator('[data-dice-picker-toggle]').focus();await owner.keyboard.press('Space');assert.equal(await owner.locator('.personal-dice-gallery').isVisible(),false);
-  await owner.keyboard.press('Enter');assert.equal(await owner.locator('[data-dice-style]').count(),24,'reopening does not duplicate the catalog');
+  await owner.keyboard.press('Enter');assert.equal(await owner.locator('[data-dice-style]').count(),28,'reopening does not duplicate the catalog');
   assert.equal(await owner.evaluate(()=>D20Appearance.styles.slice(10).every(skin=>['20','1'].every(value=>{const normal=document.createElement('canvas'),critical=document.createElement('canvas');normal.width=critical.width=normal.height=critical.height=96;DiceAppearance.face(normal.getContext('2d'),skin,value,false);DiceAppearance.face(critical.getContext('2d'),skin,value,true);return normal.toDataURL()!==critical.toDataURL();}))),true);
   await owner.locator('[data-preference=boardBackground]').evaluate(el=>{el.value='#294458';el.dispatchEvent(new Event('input',{bubbles:true}));});
   await owner.locator('[data-preference=boardGrid]').evaluate(el=>{el.value='#d7bd73';el.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -36,5 +38,5 @@ module.exports=async({pages,screenshotDir})=>{
   }
   assert.ok(await owner.evaluate(()=>DiceTable.inspect().textures<27&&DiceTable.inspect().cachedStyles<=8),'old style textures are evicted from the bounded cache');
   await owner.evaluate(()=>PersonalPreferences.set({diceStyle:'prism',reduceDiceMotion:false}));
-  console.log('PASS appearance: collapsed/lazy keyboard picker, twenty-four distinct sets and critical faces, all skins relay to five clients, profile/color isolation, eight-set GPU cache with texture disposal');
+  console.log('PASS appearance: collapsed/lazy keyboard picker, twenty-eight distinct sets and critical faces, all skins relay to five clients, profile/color isolation, eight-set GPU cache with texture disposal');
 };

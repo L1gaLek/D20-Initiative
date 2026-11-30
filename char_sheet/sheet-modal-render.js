@@ -169,7 +169,10 @@
         <h3>Основное</h3>
 
         <div class="sheet-card sheet-card--profile">
-          <h4>Профиль</h4>
+          <div class="profile-heading">
+            <h4>Профиль</h4>
+            <label class="profile-initiative"><span>Бонус инициативы</span><input type="number" min="-100" max="100" data-sheet-path="initiativeBonus.value" title="Дополнительный бонус к модификатору Ловкости: черты и особенности класса"></label>
+          </div>
 
           <div class="profile-grid">
             <div class="profile-col profile-identity" role="group" aria-label="Персонаж">
@@ -184,9 +187,6 @@
             <div class="profile-col profile-story" role="group" aria-label="Предыстория и мировоззрение">
               <div class="kv"><div class="k">Предыстория</div><div class="v"><input type="text" data-sheet-path="info.background.value"></div></div>
               <div class="kv"><div class="k">Мировоззрение</div><div class="v"><input type="text" data-sheet-path="info.alignment.value"></div></div>
-            </div>
-            <div class="profile-col profile-initiative">
-              <div class="kv"><div class="k">Бонус инициативы</div><div class="v"><input type="number" min="-100" max="100" data-sheet-path="initiativeBonus.value" title="Дополнительный бонус к модификатору Ловкости: черты и особенности класса"></div></div>
             </div>
           </div>
         </div>

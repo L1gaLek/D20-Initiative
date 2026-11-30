@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three/three.module.mjs';
 import {polyhedron,faceLabels,seedNumber,random,PALETTE} from './model.mjs?v=20261122-critical-1';
 import {createPlayback} from './playback.mjs?v=20261123-tray-1';
-import {createDiceRelic} from './relics.mjs?v=20261130-relic-1';
+import {createDiceRelic,createFlatDiceRelic} from './relics.mjs?v=20261130-witcher-1';
 
 const vec=v=>new THREE.Vector3(...v);
 function polygonGeometry(polygons) {
@@ -40,7 +40,7 @@ function atlas(skin,critical) {
   }
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
-function numberGeometry(shape,labels,radius,finalQuaternion,upFace) {
+function numberGeometry(shape,labels,radius,finalQuaternion,upFace,relic=false) {
   const positions=[],uvs=[],up=new THREE.Vector3(1,0,0).applyQuaternion(finalQuaternion.clone().invert());
   const quad=(text,center,u,v,size)=>{
     const cell=text==='00'?100:Number(text),col=cell%11,row=Math.floor(cell/11);
@@ -64,7 +64,9 @@ function numberGeometry(shape,labels,radius,finalQuaternion,upFace) {
       });
     }else{
       const u=fi===upFace?up.clone().addScaledVector(normal,-up.dot(normal)).normalize():points[1].clone().sub(points[0]).normalize();
-      const v=normal.clone().cross(u).normalize();quad(labels[fi],center,u,v,apothem*1.85);
+      const v=normal.clone().cross(u).normalize();
+      if(shape.sides===2&&relic)quad(labels[fi],center.addScaledVector(v,-radius*.34),u,v,apothem*1.1);
+      else quad(labels[fi],center,u,v,apothem*1.85);
     }
   });
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));return geometry;
@@ -99,7 +101,7 @@ export function createDiceScene(host) {
     const skin=window.D20Appearance.style(id);let entry=skinCache.get(skin.id);
     if(!entry){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;window.DiceAppearance.surface(canvas.getContext('2d'),skin);const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
       entry={map,face:new THREE.MeshPhysicalMaterial({map,bumpMap:skin.crystal?null:map,bumpScale:.016,color:'#ffffff',roughness:skin.rough,metalness:skin.metal,clearcoat:1,clearcoatRoughness:.16,iridescence:skin.relic?.2:skin.crystal?.7:0,transparent:!!skin.crystal,opacity:skin.relic?skin.shellOpacity:skin.crystal?.82:1,depthWrite:!skin.relic}),edge:new THREE.MeshStandardMaterial({color:skin.edge,metalness:.75,roughness:.26}),labels:new Map()};skinCache.set(skin.id,entry);}
-    if(!entry.labels.has(critical)){const map=atlas(skin,critical);entry.labels.set(critical,new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.1,depthWrite:false}));}
+    if(!entry.labels.has(critical)){const map=atlas(skin,critical);entry.labels.set(critical,new THREE.MeshBasicMaterial({map,transparent:true,alphaTest:.1,depthWrite:!!skin.relic,toneMapped:!skin.relic}));}
     skinCache.delete(skin.id);skinCache.set(skin.id,entry);
     return {...entry,label:entry.labels.get(critical),skin};
   }
@@ -137,7 +139,7 @@ export function createDiceScene(host) {
       group.position.set(...[0,1,2].map(j=>THREE.MathUtils.lerp(plan.frames[ai+j],plan.frames[bi+j],t)));
       group.quaternion.fromArray(plan.frames,ai+3).slerp(new THREE.Quaternion().fromArray(plan.frames,bi+3),t);
       const relic=group.children.find(child=>child.userData.relic);
-      if(relic)relic.quaternion.copy(group.quaternion).invert().multiply(camera.quaternion);
+      if(relic&&!relic.userData.flat)relic.quaternion.copy(group.quaternion).invert().multiply(camera.quaternion);
     });render();
   }
   let effectRaf=0;
@@ -176,11 +178,18 @@ export function createDiceScene(host) {
       if(!geometryCache.has(cacheKey))geometryCache.set(cacheKey,beveledGeometry(shape,plan.radius,glass?.025:.1));
       const [faceGeometry,edgeGeometry]=geometryCache.get(cacheKey),material=skinMaterials(die.diceStyle,die.sides===20);
       const group=new THREE.Group();group.add(new THREE.Mesh(faceGeometry,material.face),new THREE.Mesh(edgeGeometry,material.edge));group.children.forEach(mesh=>{mesh.castShadow=true;});
-      if(material.skin.relic){const inside=plan.radius*Math.min(...shape.faces.map(face=>vec(face.center).dot(vec(face.normal))));const relic=createDiceRelic(material.skin.relic,inside);if(relic)group.add(relic);}
-      else if(material.skin.crystal){const core=new THREE.Mesh(new THREE.IcosahedronGeometry(plan.radius*.5,0),new THREE.MeshStandardMaterial({color:material.skin.accent,emissive:material.skin.base,emissiveIntensity:.4,roughness:.3,metalness:.35}));core.userData.ownsGeometry=true;core.userData.ownsMaterial=true;group.add(core);}
       const q=new THREE.Quaternion().fromArray(plan.frames,((plan.frameCount-1)*dice.length+i)*7+3);
-      const labels=faceLabels(shape,plan.upFaces[i],die.value,die.mode),label=new THREE.Mesh(numberGeometry(shape,labels,plan.radius,q,plan.upFaces[i]),material.label);label.userData.ownsGeometry=true;group.add(label);
-      group.userData={...die,labels,upFace:plan.upFaces[i],relic:group.children.find(child=>child.userData.relic)?.userData.relic||''};diceGroup.add(group);groups.push(group);
+      if(material.skin.relic){
+        const inside=plan.radius*Math.min(...shape.faces.map(face=>vec(face.center).dot(vec(face.normal))));
+        const relic=die.sides===2?createFlatDiceRelic(material.skin.relic,plan.radius,inside):createDiceRelic(material.skin.relic,inside);
+        if(relic){
+          if(relic.userData.flat){const n=vec(shape.faces[plan.upFaces[i]].normal),u=new THREE.Vector3(1,0,0).applyQuaternion(q.clone().invert());u.addScaledVector(n,-u.dot(n)).normalize();const v=n.clone().cross(u);relic.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u,v,n));}
+          group.add(relic);
+        }
+      }
+      else if(material.skin.crystal){const core=new THREE.Mesh(new THREE.IcosahedronGeometry(plan.radius*.5,0),new THREE.MeshStandardMaterial({color:material.skin.accent,emissive:material.skin.base,emissiveIntensity:.4,roughness:.3,metalness:.35}));core.userData.ownsGeometry=true;core.userData.ownsMaterial=true;group.add(core);}
+      const labels=faceLabels(shape,plan.upFaces[i],die.value,die.mode),label=new THREE.Mesh(numberGeometry(shape,labels,plan.radius,q,plan.upFaces[i],!!material.skin.relic),material.label);label.userData.ownsGeometry=true;group.add(label);
+      group.userData={...die,labels,upFace:plan.upFaces[i],relic:group.children.find(child=>child.userData.relic)?.userData.relic||'',flatRelic:!!group.children.find(child=>child.userData.flat)};diceGroup.add(group);groups.push(group);
     });resize();paint(skipMotion?plan.frameCount-1:0);
     if(skipMotion)return;
     const start=performance.now(),wallNow=Date.now();
@@ -194,7 +203,7 @@ export function createDiceScene(host) {
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);
   const onLoss=event=>{if(disposed)return;event.preventDefault();finish();host.dispatchEvent(new CustomEvent('dice-context-lost'));};renderer.domElement.addEventListener('webglcontextlost',onLoss);
   return {play,finish,resize,celebrate,inspect:()=>({framesRendered,animating:!!raf,celebrating:!!effectRaf,criticalEffects:effects.children.length,frame:lastFrame,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,cachedStyles:skinCache.size,
-    dice:groups.map(g=>({sides:g.userData.sides,value:g.userData.value,diceStyle:g.userData.diceStyle||'astral',relic:g.userData.relic,critical:g.userData.critical,mode:g.userData.mode,upFace:g.userData.upFace,upLabel:g.userData.labels[g.userData.upFace],position:g.position.toArray(),quaternion:g.quaternion.toArray()}))}),
+    dice:groups.map(g=>({sides:g.userData.sides,value:g.userData.value,diceStyle:g.userData.diceStyle||'astral',relic:g.userData.relic,flatRelic:g.userData.flatRelic,critical:g.userData.critical,mode:g.userData.mode,upFace:g.userData.upFace,upLabel:g.userData.labels[g.userData.upFace],position:g.position.toArray(),quaternion:g.quaternion.toArray()}))}),
     dispose(){if(disposed)return;finish();clearEffects();disposed=true;resizeObserver.disconnect();removeChildren(diceGroup,true);removeChildren(tray);for(const pair of geometryCache.values())pair.forEach(g=>g.dispose());for(const skin of skinCache.values())disposeSkin(skin);skinCache.clear();[floorMaterial,wood,trim,ink].forEach(m=>m.dispose());felt.dispose();grain.dispose();print.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}
   };
 }

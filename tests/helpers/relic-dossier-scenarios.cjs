@@ -3,12 +3,12 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   const [gm,owner,other]=pages,picture=async(page,selector,name)=>{if(screenshotDir){fs.mkdirSync(screenshotDir,{recursive:true});await page.locator(selector).first().screenshot({path:path.join(screenshotDir,name+'.png')});}};
   for(const page of pages)await page.evaluate(()=>PersonalPreferences.set({reduceDiceMotion:true}));
   await owner.locator('.dice-table__expand').click();
-  for(const [id,kind]of (process.env.D20_DOSSIER_LAYOUT_ONLY?[]:[['mordor','eye'],['one-ring','ring'],['arkenstone','arkenstone'],['gondor','tree']])){
+  for(const [id,kind]of (process.env.D20_DOSSIER_LAYOUT_ONLY?[]:[['mordor','eye'],['one-ring','ring'],['arkenstone','arkenstone'],['gondor','tree'],['wolf-school','wolf'],['witcher-signs','wolf-signs'],['wild-hunt','hunt'],['gwent','gwent']]))for(const sides of [2,20]){
     const before=await Promise.all(pages.map(p=>p.evaluate(()=>DiceTable.inspect().completed)));
-    await owner.evaluate(async id=>{PersonalPreferences.set({diceStyle:id});await sendMessage({type:'diceEvent',event:{localNonce:'relic-'+id,fromId:myId,fromName:'Альрик',sides:20,count:2,rolls:[20,1],total:21,kindText:id}});},id);
-    await Promise.all(pages.map((p,i)=>p.waitForFunction(({n,kind})=>DiceTable.inspect().completed>n&&DiceTable.inspect().state==='settled'&&DiceTable.inspect().dice?.length===2&&DiceTable.inspect().dice.every(d=>d.relic===kind),{n:before[i],kind},{timeout:60000})));
-    for(const p of [owner,other])assert.deepEqual(await p.evaluate(()=>DiceTable.inspect().dice.map(d=>d.upLabel)),['20','1']);
-    await picture(owner,'.dice-table-dialog','relic-'+id);
+    await owner.evaluate(async({id,sides})=>{PersonalPreferences.set({diceStyle:id});await sendMessage({type:'diceEvent',event:{localNonce:'relic-'+id+'-'+sides,fromId:myId,fromName:'Альрик',sides,count:2,rolls:[sides,1],total:sides+1,kindText:id}});},{id,sides});
+    await Promise.all(pages.map((p,i)=>p.waitForFunction(({n,kind,sides})=>DiceTable.inspect().completed>n&&DiceTable.inspect().state==='settled'&&DiceTable.inspect().dice?.length===2&&DiceTable.inspect().dice.every(d=>d.relic===kind&&d.flatRelic===(sides===2)),{n:before[i],kind,sides},{timeout:60000})));
+    for(const p of [owner,other])assert.deepEqual(await p.evaluate(()=>DiceTable.inspect().dice.map(d=>d.upLabel)),[String(sides),'1']);
+    await picture(owner,'.dice-table-dialog','relic-'+id+'-d'+sides);
   }
   if(!process.env.D20_DOSSIER_LAYOUT_ONLY){await other.evaluate(()=>document.querySelector('.dice-table__canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})));assert.equal(await other.locator('.dice-table__relic-fallback canvas').count(),2);assert.deepEqual(await other.locator('.dice-table__relic-fallback b').allTextContents(),['20','1']);}
   await owner.locator('.dice-table-dialog').getByRole('button',{name:'Закрыть',exact:true}).click();
@@ -24,8 +24,10 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   await owner.locator('#sheet-modal').waitFor({state:'visible'});
   assert.equal(await owner.locator('#sheet-title').innerText(),'Лист персонажа');assert.equal(await owner.locator('.sheet-tab__icon svg').count(),9);
   assert.equal(Math.round(await owner.locator('#sheet-modal>.modal').evaluate(el=>el.getBoundingClientRect().width)),1100);
-  assert.deepEqual(await owner.locator('.profile-col').evaluateAll(nodes=>nodes.map(n=>n.querySelectorAll('[data-sheet-path]').length)),[6,2,1]);
+  assert.deepEqual(await owner.locator('.profile-col').evaluateAll(nodes=>nodes.map(n=>n.querySelectorAll('[data-sheet-path]').length)),[6,2]);
   assert.ok(await owner.locator('.profile-initiative input').evaluate(el=>el.getBoundingClientRect().width<=72));
+  assert.deepEqual(await owner.locator('#sheet-modal').evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.backdropFilter];}),['rgba(0, 0, 0, 0)','none']);
+  assert.ok(await owner.locator('.profile-heading').evaluate(el=>{const a=el.querySelector('h4').getBoundingClientRect(),b=el.querySelector('.profile-initiative').getBoundingClientRect();return b.left>a.right&&b.top<a.bottom&&b.bottom>a.top;}));
   await picture(owner,'#sheet-modal>.modal','dossier-basic-desktop');
   for(const tab of ['spells','combat','inventory','personality','notes','appearance','wildshape']){
     await owner.locator(`.sheet-tab[data-tab="${tab}"]`).click();assert.equal(await owner.locator(`.sheet-tab[data-tab="${tab}"]`).getAttribute('aria-pressed'),'true');
@@ -52,6 +54,10 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
         await picture(owner,'.slots-frame','dossier-slots-'+width);
         await owner.locator('[data-spell-desc-toggle]').first().click();
         await picture(owner,'.spell-item','dossier-spell-'+width);
+      }
+      if(tab==='combat'){
+        const layout=await owner.locator('.weapon-card[data-weapon-idx]').evaluateAll(nodes=>nodes.slice(0,2).map(n=>{const b=n.getBoundingClientRect();return {left:b.left,right:b.right,top:b.top};}));
+        assert.ok(width>760?layout[0].right<layout[1].left:layout[0].left===layout[1].left,'weapon columns at '+width);
       }
       const issues=await owner.locator('#sheet-main').first().evaluate(root=>{
         const issues=[],rect=n=>n.getBoundingClientRect(),main=rect(root);
@@ -82,5 +88,5 @@ module.exports=async({pages,h,requests,screenshotDir})=>{
   await other.waitForFunction(()=>players.find(p=>p.id==='player-1')?.sheet?.parsed?.notes?.entries?.some(n=>n.text==='Заметка в обновлённом досье'));
   assert.ok(h.database().players.find(p=>p.id==='player-1').sheet.parsed.notes.entries.some(n=>n.text==='Заметка в обновлённом досье'),'edited dossier is persisted, not only visible locally');
   assert.equal(Number(h.database().players.find(p=>p.id==='player-1').sheet.parsed.initiativeBonus.value),3,'regrouped profile field still saves');
-  console.log('PASS dossier: grouped profile saves, nine tabs, three slot rows, long ability names, contained controls and viewport fit from 320 to 1440px; four relics checked when dice playback is enabled');
+  console.log('PASS dossier: transparent backdrop, header initiative saves, two weapon columns, contained controls and viewport fit from 320 to 1440px; eight relics in D2/D20 checked when dice playback is enabled');
 };

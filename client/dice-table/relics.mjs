@@ -1,4 +1,5 @@
 import * as THREE from '../../vendor/three/three.module.mjs';
+import {buildWitcherRelic} from './witcher-relics.mjs?v=20261130-witcher-1';
 
 // Small real meshes, suspended inside the die. No extra render loop, lights,
 // network assets or per-die textures; the tray's existing lights illuminate them.
@@ -52,8 +53,21 @@ export function createDiceRelic(kind,insideRadius){
     }
     for(let i=0;i<7;i++){const a=Math.PI*.17+i*Math.PI*.11;star(Math.cos(a)*.76,Math.sin(a)*.3+.76,.064,stars);}
     const crown=new THREE.Shape();crown.moveTo(-.18,.71);crown.lineTo(-.21,.85);crown.lineTo(-.08,.79);crown.lineTo(0,.94);crown.lineTo(.08,.79);crown.lineTo(.21,.85);crown.lineTo(.18,.71);crown.closePath();mesh(new THREE.ExtrudeGeometry(crown,{depth:.035,bevelEnabled:false}),stars);
-  }else return null;
+  }else if(!buildWitcherRelic(kind,{art,mesh,path,standard}))return null;
   const bounds=new THREE.Box3().setFromObject(art),center=bounds.getCenter(new THREE.Vector3());art.position.sub(center);
   const extent=bounds.getSize(new THREE.Vector3()).length()/2;root.scale.setScalar(insideRadius*.91/Math.max(extent,.01));
+  return root;
+}
+
+// A coin is thin along Y, but its engraving can use the whole circular face.
+// Flatten the relief rather than shrinking all three axes to the coin thickness.
+export function createFlatDiceRelic(kind,radius,halfThickness){
+  const relief=createDiceRelic(kind,1);if(!relief)return null;
+  const root=new THREE.Group();root.userData={relic:kind,flat:true};root.add(relief);
+  const bounds=new THREE.Box3().setFromObject(relief),size=bounds.getSize(new THREE.Vector3());
+  const planeScale=radius*.79/Math.max(.001,Math.hypot(size.x,size.y)/2);
+  root.scale.set(planeScale,planeScale,halfThickness*.66/Math.max(.001,size.z/2));
+  relief.position.y+=radius*.12/planeScale;
+  root.rotation.x=-Math.PI/2;
   return root;
 }

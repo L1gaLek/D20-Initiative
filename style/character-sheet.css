@@ -1,8 +1,8 @@
 /* Character dossier: warm graphite, worn parchment and quiet brass.
    Scoped to the sheet so room panels keep their existing appearance. */
 #sheet-modal{--sheet-bg:#222521;--sheet-panel:#2c2d28;--sheet-field:#1b201d;--sheet-border:#77705b55;--sheet-brass:#c3a472;--sheet-text:#e8e0cf;--sheet-muted:#b5b4a3;--sheet-accent:#658471;z-index:10040}
-#sheet-modal:not(.hidden){padding:16px;box-sizing:border-box;background:radial-gradient(ellipse at 45% 35%,#25372c60,transparent 70%),#080d0bd9;backdrop-filter:blur(5px)}
-#sheet-modal>.modal{width:min(1100px,100%);height:min(940px,calc(100dvh - 32px));max-height:none;display:flex;flex-direction:column;overflow:hidden;border:1px solid #a38d5c70;border-radius:18px;background:var(--sheet-bg);color:var(--sheet-text);box-shadow:0 30px 100px #000b,inset 0 1px 0 #eee1}
+#sheet-modal:not(.hidden){padding:16px;box-sizing:border-box;background:transparent;backdrop-filter:none}
+#sheet-modal>.modal{width:min(1100px,100%);height:min(940px,calc(100dvh - 32px));max-height:none;display:flex;flex-direction:column;overflow:hidden;border:1px solid #a38d5c70;border-radius:18px;background:var(--sheet-bg);color:var(--sheet-text);box-shadow:0 12px 30px #0005,inset 0 1px 0 #eee1}
 #sheet-modal .modal-header{flex:none;padding:14px 22px;background:linear-gradient(110deg,#36342b,#272d27 70%);border-bottom:1px solid var(--sheet-border);gap:14px;align-items:flex-start}
 #sheet-modal .sheet-heading-eyebrow{display:block;font-size:10px;letter-spacing:.17em;color:var(--sheet-brass);margin:0 0 6px}
 #sheet-modal #sheet-title{font:600 22px/1.2 Georgia,'Times New Roman',serif;color:var(--sheet-text)}
@@ -66,7 +66,9 @@
 #sheet-modal .sheet-main h4{font-size:12px;letter-spacing:.04em;font-weight:650;color:#ccb58c;margin:0 0 9px}
 #sheet-modal .sheet-card{min-width:0;box-sizing:border-box;border:1px solid var(--sheet-border);border-radius:9px;padding:12px;background:linear-gradient(145deg,#323329,#2a2e27);box-shadow:0 4px 12px #0000000d,inset 0 1px 0 #ffffff04}
 #sheet-modal .sheet-section{min-width:0}
-#sheet-modal .profile-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.25fr) 104px;gap:12px}
+#sheet-modal .profile-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-width:0}
+#sheet-modal .profile-heading h4{margin:0}
+#sheet-modal .profile-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.25fr);gap:12px}
 #sheet-modal .profile-col{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px}
 #sheet-modal .profile-col+.profile-col{border-left:1px solid var(--sheet-border);padding-left:12px}
 #sheet-modal .profile-identity{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -74,8 +76,8 @@
 #sheet-modal .profile-col .kv .k{font-size:11px;color:var(--sheet-muted);line-height:1.4}
 #sheet-modal .profile-col .kv .v{width:100%;min-width:0}
 #sheet-modal .profile-col :is(input,select){width:100%!important;max-width:none!important;min-width:0}
-#sheet-modal .profile-initiative .kv .k{white-space:normal;font-size:10px}
-#sheet-modal .profile-initiative input{width:64px!important;max-width:100%!important;text-align:center}
+#sheet-modal .profile-initiative{box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:4px 7px;border:1px solid #b39a6259;border-radius:6px;background:#1a231d77;font-size:11px;color:#d0bea0;min-width:0;max-width:100%}
+#sheet-modal .profile-initiative input{width:48px;min-width:0;max-width:100%;height:28px;padding:3px;text-align:center}
 #sheet-modal .sheet-topline{margin-bottom:15px;gap:8px}
 #sheet-modal .sheet-topline .sheet-chip{padding:7px 11px;min-height:0;text-align:left;display:flex;align-items:center;gap:8px}
 #sheet-modal .sheet-topline .sheet-chip-input{font-size:12px;text-align:left}
@@ -109,9 +111,9 @@
 #sheet-modal :is(.lss-lang-pill-name,.weapon-name,.note-title,.cpw-title){color:#e9dcc2}
 #sheet-modal :is(.weapon-fieldlabel,.weapon-sum-label,.lss-lang-lbl){color:var(--sheet-muted)}
 #sheet-modal :is(.weapon-sum-val,.weapon-damage-bonus){color:#d9c39a}
-#sheet-modal .weapons-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#sheet-modal .weapons-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
 #sheet-modal .weapon-card{overflow:visible;min-width:0;padding:10px 12px}
-#sheet-modal .weapon-head{display:grid;grid-template-columns:minmax(0,1fr) auto;min-width:0;gap:8px;margin:0}
+#sheet-modal .weapon-head{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:7px;margin:0}
 #sheet-modal .weapon-head.is-expanded .weapon-title-input{grid-column:auto;margin:0}
 #sheet-modal .weapon-head.is-expanded .weapon-actions{grid-column:auto}
 #sheet-modal .weapon-title-input{min-width:0;max-width:100%;width:100%;font-size:12px}
@@ -125,7 +127,7 @@
 #sheet-modal .weapon-prof-quick-inline{padding:3px 7px;gap:6px;background:transparent;border-color:var(--sheet-border);border-radius:6px}
 #sheet-modal .weapon-prof-quick .weapon-fieldlabel{font-size:10px}
 #sheet-modal .weapon-prof-dot{box-sizing:border-box;flex:none;width:15px;height:15px;min-width:15px;min-height:15px;padding:0;border-radius:50%}
-#sheet-modal .weapon-details-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+#sheet-modal .weapon-details-grid{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
 #sheet-modal .weapon-fieldbox:is(.weapon-ability,.weapon-dmg-edit){grid-column:auto;padding:7px 8px}
 #sheet-modal .weapon-fieldlabel{font-size:10px;line-height:1.4;margin-bottom:4px;white-space:normal;overflow:visible}
 #sheet-modal .weapon-ability-row{display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:8px;align-items:end}
@@ -197,7 +199,6 @@
 @media(max-width:1200px){#sheet-modal .lss-abilities-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1150px){
   #sheet-modal .sheet-hero-top{gap:12px;flex-wrap:wrap}#sheet-modal .sheet-chips{flex:1;grid-template-columns:96px 62px 70px 70px minmax(105px,1fr) 68px}
-  #sheet-modal .weapons-list{grid-template-columns:1fr}
 }
 @media(max-width:900px){
   #sheet-modal .sheet-layout{flex-direction:column}#sheet-modal .sheet-sidebar{width:100%;min-width:0;flex:0 0 auto;display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px 10px;border-right:0;border-bottom:1px solid var(--sheet-border);gap:4px;scrollbar-width:thin}
@@ -216,10 +217,11 @@
   #sheet-modal .sheet-grid-2{grid-template-columns:1fr}#sheet-modal .weapon-details-grid{grid-template-columns:1fr}
   #sheet-modal .sheet-main{padding:12px 10px 22px;scrollbar-gutter:auto}#sheet-modal .sheet-card{padding:10px}#sheet-modal .sheet-main h3{font-size:18px;padding-bottom:9px;margin-bottom:12px}#sheet-modal .lss-dice-btn{min-width:28px;width:28px;height:28px}
   #sheet-modal .lss-skill-left{grid-template-columns:11px minmax(0,1fr) 28px}
-  #sheet-modal .profile-grid{grid-template-columns:minmax(0,1fr) 104px;gap:10px}
+  #sheet-modal .profile-grid{grid-template-columns:minmax(0,1fr);gap:10px}
   #sheet-modal .profile-identity{grid-column:1/-1}
   #sheet-modal .profile-story{grid-template-columns:repeat(2,minmax(0,1fr));border-left:0!important;padding-left:0!important;border-top:1px solid var(--sheet-border);padding-top:9px}
-  #sheet-modal .profile-initiative{border-top:1px solid var(--sheet-border);padding-top:9px}
+  #sheet-modal .profile-initiative{font-size:10px;gap:5px;padding:3px 6px}#sheet-modal .profile-initiative input{width:40px}
+  #sheet-modal .weapons-list{grid-template-columns:minmax(0,1fr)}
   #sheet-modal :is(.cpw-def-head,.cpw-sub-head){grid-template-columns:minmax(0,1fr)}
   #sheet-modal :is(.cpw-def-head .weapon-actions,.cpw-sub-right){justify-content:flex-start}
   #sheet-modal .cpw-def-grid{grid-template-columns:68px minmax(0,1fr)}#sheet-modal .cpw-field:last-child{grid-column:1/-1}
@@ -230,7 +232,6 @@
 }
 @media(max-width:600px){
   #sheet-modal .profile-identity{grid-template-columns:repeat(2,minmax(0,1fr))}#sheet-modal .profile-story{grid-template-columns:minmax(0,1fr)}
-  #sheet-modal .profile-grid{grid-template-columns:minmax(0,1fr) 96px}
   #sheet-modal :is(.weapon-head,.combat-ability-head){grid-template-columns:minmax(0,1fr)}#sheet-modal :is(.weapon-head,.combat-ability-head) .weapon-actions{justify-content:flex-start}
   #sheet-modal .weapon-summary{gap:7px 12px}#sheet-modal .weapon-sum-item{flex-wrap:wrap}
   #sheet-modal .slot-cell{padding:6px}#sheet-modal .slot-top{flex-direction:column;align-items:flex-start;gap:3px}#sheet-modal .slot-current-input{width:33px}#sheet-modal .slot-nums{gap:3px}
