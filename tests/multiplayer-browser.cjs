@@ -277,6 +277,7 @@ async function main() {
       pages.push(page);
     }
     const [gm, p1, p2, p3, p4] = pages;
+    if(process.env.D20_MONSTER_SCROLL_ONLY){await require('./helpers/monster-scroll-scenarios.cjs')({pages,screenshotDir});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_RELIC_DOSSIER_ONLY){await require('./helpers/relic-dossier-scenarios.cjs')({pages,requests,screenshotDir,h});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_SHEET_DICE_ONLY){await require('./helpers/sheet-dice-charge-scenarios.cjs')({pages,screenshotDir});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_PAINTED_ONLY){await require('./helpers/painted-mini-scenarios.cjs')({pages,screenshotDir,h,broadcast});assert.deepEqual(errors,[]);return;}

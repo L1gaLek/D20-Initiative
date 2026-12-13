@@ -34,6 +34,9 @@
 #sheet-modal textarea{resize:vertical;min-height:84px}
 #sheet-modal .sheet-note{color:var(--sheet-muted);font-size:11px;line-height:1.6}
 #sheet-modal #sheet-content{padding:0;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:0}
+/* A standalone monster has a tall hero and no bounded .sheet-layout. Scroll
+   its whole content, without changing the base sheet or embedded wild shapes. */
+#sheet-modal #sheet-content:has(>.monster-sheet){display:block;overflow-y:auto;overflow-x:hidden;padding:14px;box-sizing:border-box;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#8c845b70 #1c251f}
 #sheet-modal .sheet-hero{flex:none;padding:13px 22px;margin:0;background:linear-gradient(110deg,#303329,#272e27);border:0;border-bottom:1px solid var(--sheet-border);border-radius:0}
 #sheet-modal .sheet-hero-top{display:flex;align-items:center;justify-content:space-between;gap:20px}
 #sheet-modal .sheet-hero-identity{display:flex;align-items:center;gap:13px;min-width:0}

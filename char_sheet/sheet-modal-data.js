@@ -7,6 +7,11 @@
     return uiStateByPlayerId.get(playerId);
   }
 
+  function getSheetScrollElement(root) {
+    return root?.id === 'sheet-content' && root.firstElementChild?.classList.contains('monster-sheet')
+      ? root : root?.querySelector?.('#sheet-main');
+  }
+
   function captureUiStateFromDom(player, root = sheetContent) {
     if (!player?.id) return;
     if (String(root?.dataset?.sheetPlayerId || '') !== String(player.id)) return;
@@ -24,7 +29,7 @@
     st.activeTab = activeTab;
     player._activeSheetTab = activeTab;
 
-    const main = root?.querySelector?.("#sheet-main");
+    const main = getSheetScrollElement(root);
     if (main) {
       st.scrollTopByTab[activeTab] = main.scrollTop || 0;
     }
@@ -34,7 +39,7 @@
     if (!player?.id) return;
     const st = getUiState(player.id);
     const activeTab = st.activeTab || "basic";
-    const main = root?.querySelector?.("#sheet-main");
+    const main = getSheetScrollElement(root);
     if (main) main.scrollTop = st.scrollTopByTab?.[activeTab] || 0;
   }
 

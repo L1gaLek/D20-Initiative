@@ -1995,6 +1995,15 @@
     `;
 
     restoreUiStateToDom(player, rootEl);
+    if (!isEmbedded && !rootEl.__monsterScrollWired) {
+      rootEl.__monsterScrollWired = true;
+      rootEl.addEventListener('scroll', () => {
+        const current = getOpenedPlayerSafe();
+        if (!current || getSheetScrollElement(rootEl) !== rootEl) return;
+        markModalInteracted(current.id);
+        captureUiStateFromDom(current, rootEl);
+      }, { passive: true });
+    }
     const mainEl = rootEl.querySelector('#sheet-main');
     mainEl?.addEventListener('scroll', () => {
       markModalInteracted(player.id);
