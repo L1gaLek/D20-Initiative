@@ -12,7 +12,8 @@ const backendRequire = createRequire(path.resolve(__dirname, '../backend/package
 const { WebSocketServer } = backendRequire('ws');
 const { chromium } = require(process.env.D20_PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname, '..');
-const syncMode = !!process.env.D20_SYNC_ONLY;
+const httpMode = !!process.env.D20_HTTP_ONLY;
+const syncMode = !!process.env.D20_SYNC_ONLY || httpMode;
 const screenshotDir = process.env.D20_SCREENSHOT_DIR;
 const start = initialState();
 Object.assign(start, { boardWidth: 60, boardHeight: 45, cellFeet: 5,
@@ -56,6 +57,7 @@ h.context.send = (ws,payload) => { if(dropNextCombatAck && payload.type==='comba
 h.context.broadcastToRoom = (roomId, payload, except) => broadcast(payload, except);
 const members = h.clients.map(c => ({ id: c.ctx.userId, user_id: c.ctx.userId, name: c.ctx.userId, role: c.ctx.role }));
 const syncControls = { rowReads:0, holdWrite:null, holdMovement:null, movementWrites:0 };
+let realtimeRouter, httpTransport;
 if(syncMode){
   const vm=require('node:vm'),{functions,read}=require('./helpers/room-harness.cjs');
   Object.assign(h.context,{WebSocket:{OPEN:1},rooms:new Map([['test-room',sockets]]),roomEventSeq:new Map(),
@@ -83,6 +85,17 @@ if(syncMode){
     return db.query(sql,v);
   }};};
   vm.runInContext(functions(read('backend/server.js'),['getRoom','nextRoomEventSeq','stampRoomEvent','send','invalidateRoomContexts','broadcastToRoom','resumeRoomClient','handleJoinRoom','handleMessage']),h.context);
+  if (httpMode) {
+    const express = backendRequire('express');
+    Object.assign(h.context, { WsScheduler: require('../backend/shared/ws-scheduler'), AbortController,
+      TAVERN_ROOM_LOG_ID: '__tavern_lobby__',
+      requireRequestActor: req => { const userId=String(req.headers.authorization||'').replace(/^Bearer /,''); if(!members.some(m=>m.id===userId))throw Object.assign(Error('Authentication required'),{status:401});return {userId}; },
+      makeHttpError: (message,status)=>Object.assign(Error(message),{status}) });
+    vm.runInContext(functions(read('backend/server.js'), ['initializeRoomConnection','attachClientToRoom','statusFromError','getRequestAuthToken','realtimeHttpError','installHttpRoomRoutes']),h.context);
+    httpTransport = new (require('../backend/shared/http-room-transport'))({ connect: peer => h.context.initializeRoomConnection(peer), dispatch: (peer,data,capture)=>peer.receive(data,capture), pollMs:1000 });
+    h.context.httpRoomTransport = httpTransport;
+    realtimeRouter = express(); realtimeRouter.use(express.json({limit:'2mb'})); h.context.installHttpRoomRoutes(realtimeRouter);
+  }
 }
 async function body(req) {
   let text = '';
@@ -92,6 +105,7 @@ async function body(req) {
 function json(res, value, status = 200) { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(value)); }
 const server = http.createServer(async (req, res) => {
   try {
+    if (realtimeRouter && req.url.startsWith('/api/realtime')) return realtimeRouter(req,res);
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname.startsWith('/api/')) {
       const userId = String(req.headers.authorization || '').replace('Bearer ', '');
@@ -241,6 +255,7 @@ async function main() {
         localStorage.setItem('int_user_id', id); localStorage.setItem('int_auth_token', id);
         localStorage.setItem('int_auth_expires_at', '2099-01-01T00:00:00Z');
       }, { base, id });
+      if (httpMode && ['user-2','user-4'].includes(id)) await context.routeWebSocket('**/ws/', ws => { if(id==='user-2')ws.close(); });
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(`${id}: ${error.message}`));
       page.on('console', message => {
@@ -277,6 +292,7 @@ async function main() {
       pages.push(page);
     }
     const [gm, p1, p2, p3, p4] = pages;
+    if(httpMode){await require('./helpers/http-transport-scenarios.cjs')({pages,h,mapHarness,syncControls,waitFor,httpTransport,base,requests});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_MONSTER_SCROLL_ONLY){await require('./helpers/monster-scroll-scenarios.cjs')({pages,screenshotDir});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_RELIC_DOSSIER_ONLY){await require('./helpers/relic-dossier-scenarios.cjs')({pages,requests,screenshotDir,h});assert.deepEqual(errors,[]);return;}
     if(process.env.D20_SHEET_DICE_ONLY){await require('./helpers/sheet-dice-charge-scenarios.cjs')({pages,screenshotDir});assert.deepEqual(errors,[]);return;}
@@ -648,6 +664,7 @@ async function main() {
       epoch: lastState?.initiativeEpoch, rolls: lastState?.players?.map(p => [p.id,p.hasRolledInitiative]), events: RealtimeDebug.events().slice(-5) })));
     throw error;
   } finally {
+    httpTransport?.dispose();
     await browser.close();
     for (const ws of sockets) ws.close();
     wss.close();

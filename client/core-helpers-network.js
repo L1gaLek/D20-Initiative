@@ -414,7 +414,7 @@ function startWsHeartbeat(sock = wsClient) {
       if (sock.readyState !== WebSocket.OPEN) return;
       const now = Date.now();
       if (wsLastPongAt && (now - wsLastPongAt) > WS_HEARTBEAT_TIMEOUT_MS) {
-        try { sock.close(); } catch {}
+        try { if (sock.transport === 'ws' && sock.fallback) sock.fallback(); else sock.close(); } catch {}
         return;
       }
       sock.send(JSON.stringify({
@@ -469,7 +469,7 @@ function connectRoomWs(roomId) {
   try { clearTimeout(wsReconnectTimer); } catch {}
   wsReconnectTimer = null;
 
-  const sock = new WebSocket(WS_URL);
+  const sock = new RoomTransport(WS_URL, VPS_API_BASE);
   sock.__roomId = rid;
   sock.__joined = false;
   wsClient = sock;
@@ -507,10 +507,11 @@ function connectRoomWs(roomId) {
   };
 
   sock.onclose = () => {
+    if (wsClient !== sock) return;
     if (wsClient === sock) wsClient = null;
     if (wsHeartbeatTimer) stopWsHeartbeat();
     wsLastPongAt = 0;
-    if (!wsWantConnected || !wsRoomId) return;
+    if (!wsWantConnected || !wsRoomId || sock.__terminalError) return;
     try { clearTimeout(wsReconnectTimer); } catch {}
     wsReconnectTimer = setTimeout(() => {
       if (wsWantConnected && wsRoomId) connectRoomWs(wsRoomId);

@@ -194,7 +194,7 @@ test('sheet navigation captures both layouts, ignores another character DOM and 
   const root = { dataset: { sheetPlayerId: 'player-1' }, querySelector: selector => selector === '#sheet-main' ? node
     : { getAttribute: attr => attr === (monster ? 'data-monster-tab' : 'data-tab') ? selected : null } };
   const context = vm.createContext({ uiStateByPlayerId: new Map(), sheetContent: root });
-  vm.runInContext(functions(read('char_sheet/sheet-modal-data.js'), ['getUiState', 'captureUiStateFromDom', 'restoreUiStateToDom']), context);
+  vm.runInContext(functions(read('char_sheet/sheet-modal-data.js'), ['getUiState', 'getSheetScrollElement', 'captureUiStateFromDom', 'restoreUiStateToDom']), context);
   const player = { id: 'player-1', _activeSheetTab: 'inventory' };
   context.captureUiStateFromDom(player);
   assert.equal(player._activeSheetTab, 'combat');

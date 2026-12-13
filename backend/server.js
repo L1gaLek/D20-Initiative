@@ -16,6 +16,7 @@ for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{try{userProfil
 const { CharacterStore, metadata: characterMetadata } = require('./shared/character-store');
 const RoomEventJournal = require('./shared/room-event-journal');
 const WsScheduler = require('./shared/ws-scheduler');
+const HttpRoomTransport = require('./shared/http-room-transport');
 const MovementWrites = require('./shared/movement-writes');
 const movementWrites = new MovementWrites();
 const { AsyncLocalStorage } = require('async_hooks');
@@ -131,7 +132,7 @@ function addSecurityHeaders(req, res, next) {
   return next();
 }
 
-function createRateLimiter({ windowMs, max, bucketName }) {
+function createRateLimiter({ windowMs, max, bucketName, keyForRequest }) {
   const buckets = new Map();
   let lastSweep = 0;
 
@@ -147,7 +148,7 @@ function createRateLimiter({ windowMs, max, bucketName }) {
     }
 
     const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
-    const key = `${bucketName}:${ip}`;
+    const key = `${bucketName}:${keyForRequest ? keyForRequest(req) : ip}`;
     let bucket = buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
       bucket = { count: 0, resetAt: now + windowMs };
@@ -182,6 +183,7 @@ app.use((req, res, next) => {
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader('Access-Control-Expose-Headers', 'Retry-After');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   return next();
@@ -197,11 +199,24 @@ app.use('/api/uploads', createRateLimiter({
   max: UPLOAD_RATE_LIMIT_MAX,
   bucketName: 'uploads'
 }));
-app.use('/api', createRateLimiter({
+const apiRateLimiter = createRateLimiter({
   windowMs: API_RATE_LIMIT_WINDOW_MS,
   max: API_RATE_LIMIT_MAX,
   bucketName: 'api'
-}));
+});
+// Polls are authenticated and cheap. They need a separate budget so a busy
+// fallback room does not exhaust the ordinary API's shared-IP allowance.
+const realtimeRateLimiter = createRateLimiter({
+  windowMs: 60000, max: 1200, bucketName: 'realtime', keyForRequest: req => req.realtimeActor.userId
+});
+app.use('/api', (req, res, next) => {
+  if (/^\/realtime\/(?!open(?:\/|$))/.test(req.path)) {
+    try { req.realtimeActor = requireRequestActor(req); }
+    catch { return apiRateLimiter(req, res, next); }
+    return realtimeRateLimiter(req, res, next);
+  }
+  return apiRateLimiter(req, res, next);
+});
 app.use(express.json({ limit: '2mb' }));
 app.use((error, req, res, next) => {
   if (!error) return next();
@@ -2955,7 +2970,9 @@ function stampRoomEvent(payload, fallbackRoomId = '') {
 }
 
 function send(ws, payload) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  if (!ws) return;
+  const replyMeta = inboundMeta.getStore();
+  if (ws.readyState !== WebSocket.OPEN && !(replyMeta?.replyPeer === ws && replyMeta.captureReply)) return;
   try {
     const meta = inboundMeta.getStore() || null;
     if (meta && payload && typeof payload === 'object') {
@@ -2967,7 +2984,10 @@ function send(ws, payload) {
     }
   } catch {}
   stampRoomEvent(payload, ws.currentRoomId || '');
-  ws.send(JSON.stringify(payload));
+  const raw = JSON.stringify(payload);
+  const meta = inboundMeta.getStore();
+  if (meta?.replyPeer === ws) meta.captureReply?.(raw);
+  if (ws.readyState === WebSocket.OPEN) ws.send(raw);
 }
 
 function invalidateRoomContexts(roomId, stateOnly = false) {
@@ -3223,6 +3243,7 @@ async function handleJoinRoom(ws, data) {
   try {
     const ctx = await loadRoomContext(roomId, userId);
     await touchRoomMember(roomId, userId).catch(() => {});
+    if (ws.readyState !== WebSocket.OPEN) return;
     ws.userId = ctx.userId;
     ws.userName = ctx.name;
     ws.role = ctx.role;
@@ -5915,21 +5936,27 @@ async function handleMessage(ws, data, preparedMove = null) {
   }
 }
 
-wss.on('connection', (ws) => {
+function initializeRoomConnection(ws) {
   ws.currentRoomId = null;
   ws.userId = '';
   ws.userName = '';
   ws.role = '';
   ws.roomContext = null;
+  const replyCollectors = new WeakMap();
   const withMessageMeta = (data, receivedAt, run) => inboundMeta.run({
     wsNonce: String(data?.__wsNonce || '').trim(), clientSentAt: Math.max(0, Number(data?.__clientSentAt) || 0),
-    serverReceivedAt: receivedAt, serverStartedAt:Date.now(), inboundType: String(data?.type || '')
+    serverReceivedAt: receivedAt, serverStartedAt:Date.now(), inboundType: String(data?.type || ''),
+    replyPeer: ws, captureReply: replyCollectors.get(data)
   }, run);
   const scheduler = new WsScheduler((data, receivedAt, prepared) => withMessageMeta(data, receivedAt, () => handleMessage(ws, data, prepared)),
     error => send(ws, { type: 'error', message: error?.message || 'Server error' }),
     (data, receivedAt) => withMessageMeta(data, receivedAt, () => prepareMoveToken(ws, data)));
+  ws.receive = (data, captureReply) => {
+    if (captureReply) replyCollectors.set(data, captureReply);
+    return scheduler.push(data, Date.now()).finally(() => replyCollectors.delete(data));
+  };
   ws.on('message', (rawMessage) => {
-    try { scheduler.push(JSON.parse(rawMessage.toString()), Date.now()); }
+    try { ws.receive(JSON.parse(rawMessage.toString())); }
     catch { send(ws, { type: 'error', message: 'Invalid JSON' }); }
   });
 
@@ -5950,7 +5977,64 @@ wss.on('connection', (ws) => {
   });
 
   send(ws, { type: 'wsReady' });
+}
+wss.on('connection', initializeRoomConnection);
+
+const httpRoomTransport = new HttpRoomTransport({
+  connect: initializeRoomConnection,
+  dispatch: (peer, data, capture) => peer.receive(data, capture)
 });
+
+function realtimeHttpError(res, error) {
+  if (Number(error.status) === 429) res.setHeader('Retry-After', '5');
+  return res.status(statusFromError(error)).json({ ok: false, error: error.message || 'Realtime request failed' });
+}
+
+function installHttpRoomRoutes(router) {
+  router.post('/api/realtime/open', async (req, res) => {
+    let peer;
+    try {
+      const actor = requireRequestActor(req);
+      const roomId = req.body?.roomId === TAVERN_ROOM_LOG_ID ? TAVERN_ROOM_LOG_ID : normalizeSafeId(req.body?.roomId, ROOM_ID_RE);
+      if (!roomId) throw makeHttpError('Invalid room', 400);
+      peer = httpRoomTransport.open(actor.userId, String(req.body?.clientId || ''), roomId);
+      await peer.receive({ type: roomId === TAVERN_ROOM_LOG_ID ? 'joinTavern' : 'joinRoom', roomId,
+        authToken: getRequestAuthToken(req), name: req.body?.name, syncProtocol: 1, resume: req.body?.resume });
+      if (peer.readyState !== WebSocket.OPEN || peer.currentRoomId !== roomId) throw makeHttpError('Room access denied', 403);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({ ok: true, connectionId: peer.id });
+    } catch (error) { peer?.close(); return realtimeHttpError(res, error); }
+  });
+
+  router.get('/api/realtime/:connectionId/events', async (req, res) => {
+    const abort = new AbortController();
+    res.on('close', () => abort.abort());
+    try {
+      const peer = httpRoomTransport.get(req.params.connectionId, requireRequestActor(req).userId);
+      const result = await httpRoomTransport.poll(peer, Number(req.query.after || 0), abort.signal);
+      if (!abort.signal.aborted) { res.setHeader('Cache-Control', 'no-store'); res.json(result); }
+    } catch (error) { if (!abort.signal.aborted) realtimeHttpError(res, error); }
+  });
+
+  router.post('/api/realtime/:connectionId/commands', (req, res) => {
+    try {
+      const peer = httpRoomTransport.get(req.params.connectionId, requireRequestActor(req).userId);
+      const messages = req.body?.messages;
+      if (!Array.isArray(messages) || !messages.length || messages.length > 10) throw makeHttpError('Invalid command batch', 400);
+      for (const data of messages) httpRoomTransport.command(peer, data);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.json({ ok: true });
+    } catch (error) { return realtimeHttpError(res, error); }
+  });
+
+  router.delete('/api/realtime/:connectionId', (req, res) => {
+    try {
+      httpRoomTransport.get(req.params.connectionId, requireRequestActor(req).userId).close();
+      return res.json({ ok: true });
+    } catch (error) { return realtimeHttpError(res, error); }
+  });
+}
+installHttpRoomRoutes(app);
 
 server.listen(PORT, () => {
   console.log(`HTTP + WebSocket server started on port ${PORT}`);
